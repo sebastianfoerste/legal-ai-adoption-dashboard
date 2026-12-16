@@ -10,6 +10,7 @@ import { getAccounts, getWorkflowUsage } from "@/lib/data";
 import { CountWindows } from "@/components/CountWindows";
 import { commonWeeks } from "@/lib/count-windows";
 import { resolveAsOf } from "@/lib/engagement/as-of";
+import { withViewerPortfolio } from "@/lib/tracker/page-session";
 
 const bandStyle = {
   leading: "bg-emerald-100 text-emerald-800",
@@ -17,7 +18,13 @@ const bandStyle = {
   lagging: "bg-red-100 text-red-800",
 };
 
-export default async function BenchmarksPage({
+export default function BenchmarksPage(props: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  return withViewerPortfolio(() => renderBenchmarks(props));
+}
+
+async function renderBenchmarks({
   searchParams,
 }: {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;

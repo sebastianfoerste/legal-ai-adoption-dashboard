@@ -94,22 +94,22 @@ describe("customer review report", () => {
 
 describe("report route", () => {
   it("serves a customer review as a synthetic Markdown download", async () => {
-    const response = downloadReport(new Request("http://localhost/insights/report?account=acct-005"));
+    const response = await downloadReport(new Request("http://localhost/insights/report?account=acct-005"));
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("text/markdown");
     expect(response.headers.get("content-disposition")).toContain(
       "synthetic-customer-review-acct-005.md",
     );
-    expect(await response.text()).toContain("# Synthetic customer review: Stadtwerke Musterstadt");
+    expect(await response.text()).toContain("# Synthetic customer review: Account E");
   });
 
   it("returns 404 for an unknown account", async () => {
-    const response = downloadReport(new Request("http://localhost/insights/report?account=nope"));
+    const response = await downloadReport(new Request("http://localhost/insights/report?account=nope"));
     expect(response.status).toBe(404);
   });
 
   it("keeps serving the portfolio report when no account is given", async () => {
-    const text = await downloadReport(new Request("http://localhost/insights/report")).text();
+    const text = await (await downloadReport(new Request("http://localhost/insights/report"))).text();
     expect(text).toContain("# Synthetic Legal AI Adoption Insights Report");
     expect(text).toContain("## Customer review recommendations");
   });

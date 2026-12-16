@@ -165,13 +165,14 @@ export function buildAdoptionInsightsReport(
     (product) => !filters.products?.length || filters.products.includes(product.product),
   );
   const recommendations = recommendCapabilities(report);
-  const reviews = getAccounts().map((account) => {
-    const expansion = accountExpansion(account.id);
+  const reviews = getAccounts().flatMap((account) => {
     const engagement = getEngagement(account.id);
-    const next = engagement
-      ? ` Next review ${formatDate(engagement.nextReviewDate)}, ${specialistLabel(engagement.reviewOwnerId)}.`
-      : "";
-    return `${account.name}: ${recommendationLabel[expansion.recommendation]} (${expansion.counts.met} of 6 criteria met, ${expansion.counts.unknown} unknown).${next}`;
+    if (!engagement) return [];
+    const expansion = accountExpansion(account.id);
+    const next = ` Next review ${formatDate(engagement.nextReviewDate)}, ${specialistLabel(engagement.reviewOwnerId)}.`;
+    return [
+      `${account.name}: ${recommendationLabel[expansion.recommendation]} (${expansion.counts.met} of 6 criteria met, ${expansion.counts.unknown} unknown).${next}`,
+    ];
   });
   const sections = [
     {

@@ -55,7 +55,7 @@ describe("adoption insights", () => {
   });
 
   it("serves the generated Markdown report as a reviewable download", async () => {
-    const response = downloadReport(new Request("http://localhost/insights/report"));
+    const response = await downloadReport(new Request("http://localhost/insights/report"));
     expect(response.headers.get("content-type")).toContain("text/markdown");
     expect(response.headers.get("content-disposition")).toContain("synthetic-legal-ai-adoption-insights-report.md");
     expect(await response.text()).toContain("# Synthetic Legal AI Adoption Insights Report");

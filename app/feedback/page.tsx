@@ -15,6 +15,7 @@ import { personaSchema } from "@/lib/schema";
 import { ListFilters } from "@/components/ListFilters";
 import { filterFields, listHref, matchesFeedback, parseListFilter, productAreaLabel } from "@/lib/list-filters";
 import { getSavedViews } from "@/lib/views";
+import { withViewerPortfolio } from "@/lib/tracker/page-session";
 
 const areaLabel = productAreaLabel;
 
@@ -44,7 +45,13 @@ function StatusPipeline({ status }: { status: FeedbackItem["status"] }) {
   );
 }
 
-export default async function FeedbackPage({
+export default function FeedbackPage(props: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  return withViewerPortfolio(() => renderFeedback(props));
+}
+
+async function renderFeedback({
   searchParams,
 }: {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;

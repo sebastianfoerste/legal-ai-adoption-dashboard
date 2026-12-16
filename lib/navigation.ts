@@ -19,6 +19,7 @@ export const navGroups: NavGroup[] = [
     label: "Portfolio",
     items: [
       { href: "/", label: "Account Health" },
+      { href: "/tracker", label: "Tracker" },
       { href: "/interventions", label: "Interventions" },
       { href: "/manager", label: "Manager Decisions" },
     ],

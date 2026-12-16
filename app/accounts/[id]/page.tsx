@@ -4,7 +4,7 @@ import Link from "next/link";
 import { getAccounts, getBlockers, getFeedback } from "@/lib/data";
 import { accountHealth } from "@/lib/aggregate";
 import { recommendAction } from "@/lib/actions";
-import { computeHealth } from "@/lib/health";
+import { computeHealth, type HealthResult } from "@/lib/health";
 import { formatDate, resolveAsOf } from "@/lib/engagement/as-of";
 import { buildCustomerReview } from "@/lib/engagement/customer-review";
 import { specialistLabel, getEngagement } from "@/lib/engagement/data";
@@ -25,6 +25,8 @@ import { AdoptionTrendTable, MetricDefinitions } from "@/components/engagement/A
 import { ExpansionPanel, RenewalAidPanel } from "@/components/engagement/ExpansionPanel";
 import { InterventionCard } from "@/components/engagement/InterventionCard";
 import { ValuePanel } from "@/components/engagement/ValuePanel";
+import type { Account, Blocker, FeedbackItem } from "@/lib/schema";
+import { withViewerPortfolio } from "@/lib/tracker/page-session";
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 
@@ -37,12 +39,21 @@ function Unknown({ children }: { children: React.ReactNode }) {
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
-  const { id } = await params;
-  const account = getAccounts().find((a) => a.id === id);
-  return { title: account ? account.name : "Not found" };
+  return withViewerPortfolio(async () => {
+    const { id } = await params;
+    const account = getAccounts().find((a) => a.id === id);
+    return { title: account ? account.name : "Not found" };
+  });
 }
 
-export default async function AccountDetailPage({
+export default function AccountDetailPage(props: {
+  params: Promise<{ id: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  return withViewerPortfolio(() => renderAccount(props));
+}
+
+async function renderAccount({
   params,
   searchParams,
 }: {
@@ -57,8 +68,16 @@ export default async function AccountDetailPage({
   const review = account ? buildCustomerReview(account.id, asOf) : null;
   const engagement = account ? getEngagement(account.id) : undefined;
 
-  if (!account || !review || !engagement) {
-    notFound();
+  if (!account) notFound();
+  if (!review || !engagement) {
+    return (
+      <RecordedAccount
+        account={account}
+        health={accountHealth(account.id)}
+        blockers={getBlockers().filter((b) => b.accountId === account.id)}
+        feedback={getFeedback().filter((f) => f.accountId === account.id)}
+      />
+    );
   }
 
   const health = accountHealth(account.id);
@@ -109,6 +128,12 @@ export default async function AccountDetailPage({
             className="inline-flex items-center rounded-lg bg-violet-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-violet-700 focus:outline-none focus:ring-2 focus:ring-focus"
           >
             Open customer review
+          </Link>
+          <Link
+            href="/tracker"
+            className="inline-flex items-center rounded-lg border border-gray-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-focus"
+          >
+            Edit saved records
           </Link>
           <a
             href={`/insights/report?account=${account.id}`}
@@ -349,6 +374,66 @@ export default async function AccountDetailPage({
           )}
         </section>
       </div>
+    </main>
+  );
+}
+
+function RecordedAccount({
+  account,
+  health,
+  blockers,
+  feedback,
+}: {
+  account: Account;
+  health: HealthResult;
+  blockers: Blocker[];
+  feedback: FeedbackItem[];
+}) {
+  return (
+    <main className="mx-auto max-w-5xl px-6 py-10">
+      <div className="mb-6">
+        <Link href="/" className="text-sm font-medium text-violet-600 hover:text-violet-700">
+          ← Back to portfolio
+        </Link>
+      </div>
+      <PageHeader
+        title={account.name}
+        subtitle="Saved in the tracker. Expansion evidence is not captured for this account, so no expansion or renewal recommendation is shown."
+      >
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <HealthBadge health={health} />
+          <span className="text-sm text-gray-500">Renewal: {formatDate(account.renewalDate)}</span>
+          <Link href="/tracker" className="text-sm font-medium text-link underline">
+            Edit saved records
+          </Link>
+        </div>
+      </PageHeader>
+      <section className="mt-8" aria-labelledby="recorded-blockers">
+        <h2 id="recorded-blockers" className="text-heading font-semibold">Blockers</h2>
+        {blockers.length === 0 ? (
+          <p className="mt-2 text-sm text-gray-500">No blockers recorded.</p>
+        ) : (
+          <ul className="mt-3 space-y-2 text-sm">
+            {blockers.map((blocker) => (
+              <li key={blocker.id}>
+                <SeverityTag severity={blocker.severity} /> {blocker.category.replaceAll("_", " ")} · {blocker.status.replaceAll("_", " ")}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section className="mt-8" aria-labelledby="recorded-feedback">
+        <h2 id="recorded-feedback" className="text-heading font-semibold">Feedback</h2>
+        {feedback.length === 0 ? (
+          <p className="mt-2 text-sm text-gray-500">No feedback recorded.</p>
+        ) : (
+          <ul className="mt-3 space-y-2 text-sm text-gray-700">
+            {feedback.map((item) => (
+              <li key={item.id}>{item.sourcePersona}: {item.text}</li>
+            ))}
+          </ul>
+        )}
+      </section>
     </main>
   );
 }

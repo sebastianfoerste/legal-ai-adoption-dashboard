@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { NavLinks } from "@/components/NavLinks";
+import { ViewerBar } from "@/components/ViewerBar";
 import { buildStamp } from "@/lib/build-info";
 import { PRINT_NOTICE } from "@/lib/print";
 import "./globals.css";
@@ -13,8 +14,10 @@ export const metadata: Metadata = {
     default: "Legal AI Adoption Dashboard",
     template: "%s · Legal AI Adoption Dashboard",
   },
-  description: "Mock post-sales dashboard for steering legal-AI adoption. Synthetic data.",
+  description: "Tracker for steering legal-AI adoption. Sample data, with edits saved for the signed-in viewer.",
 };
+
+export const dynamic = "force-dynamic";
 
 // Resolved at build time in next.config.ts (platform variable, CI variable, git, or "unknown").
 const build = buildStamp(process.env.BUILD_COMMIT_SHA, process.env.BUILD_DATE);
@@ -43,6 +46,7 @@ export default function RootLayout({
         >
           <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-6 py-3 lg:mx-0 lg:flex-col lg:items-stretch lg:gap-6 lg:px-3 lg:py-6">
             <span className="text-sm font-semibold lg:px-3">Legal AI Adoption</span>
+            <ViewerBar />
             <NavLinks />
           </div>
         </nav>
@@ -57,7 +61,7 @@ export default function RootLayout({
           </div>
           <footer className="border-t border-gray-200">
             <div className="mx-auto flex max-w-5xl flex-wrap justify-between gap-x-6 gap-y-1 px-6 py-4 text-xs text-muted">
-              <span>Synthetic demonstration data — no real client, firm, or personal data.</span>
+              <span>Sample rows are synthetic. Records you save are stored for your sign-in.</span>
               <span>
                 Build{" "}
                 {build.url ? (

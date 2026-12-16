@@ -55,6 +55,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // The app renders no next/image, so the /_next/image optimiser endpoint stays closed.
   images: { unoptimized: true },
+  serverExternalPackages: ["@electric-sql/pglite", "pg"],
   // Inlined at build time; read by app/layout.tsx for the footer build stamp.
   env: {
     BUILD_COMMIT_SHA: buildCommitSha,

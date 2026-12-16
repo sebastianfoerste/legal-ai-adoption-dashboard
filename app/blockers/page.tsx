@@ -13,6 +13,7 @@ import { ListFilters } from "@/components/ListFilters";
 import { resolveAsOf } from "@/lib/engagement/as-of";
 import { blockerCategoryLabel, filterFields, listHref, matchesBlocker, parseListFilter } from "@/lib/list-filters";
 import { getSavedViews } from "@/lib/views";
+import { withViewerPortfolio } from "@/lib/tracker/page-session";
 
 const severityWeight: Record<Severity, number> = { low: 1, medium: 2, high: 3 };
 
@@ -21,7 +22,13 @@ const categoryLabel = blockerCategoryLabel;
 const weightOf = (blockers: Blocker[]) =>
   blockers.reduce((sum, b) => sum + severityWeight[b.severity], 0);
 
-export default async function BlockersPage({
+export default function BlockersPage(props: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  return withViewerPortfolio(() => renderBlockers(props));
+}
+
+async function renderBlockers({
   searchParams,
 }: {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;

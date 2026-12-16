@@ -18,6 +18,7 @@ import { stageTone } from "@/components/engagement/InterventionCard";
 import { Pill, statusText, statusTone } from "@/components/engagement/Pill";
 import { ValuePanel } from "@/components/engagement/ValuePanel";
 import { ChangeEvidenceSummary } from "@/components/evidence/ChangeEvidence";
+import { withViewerPortfolio } from "@/lib/tracker/page-session";
 
 function Section({
   number,
@@ -57,12 +58,21 @@ function BulletList({ items, empty }: { items: string[]; empty: string }) {
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
-  const { id } = await params;
-  const review = buildCustomerReview(id);
-  return { title: review ? `Customer review: ${review.accountName}` : "Not found" };
+  return withViewerPortfolio(async () => {
+    const { id } = await params;
+    const review = buildCustomerReview(id);
+    return { title: review ? `Customer review: ${review.accountName}` : "Not found" };
+  });
 }
 
-export default async function CustomerReviewPage({
+export default function CustomerReviewPage(props: {
+  params: Promise<{ id: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  return withViewerPortfolio(() => renderReview(props));
+}
+
+async function renderReview({
   params,
   searchParams,
 }: {

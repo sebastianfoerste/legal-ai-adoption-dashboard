@@ -23,8 +23,10 @@ import { ExportButton } from "@/components/ExportButton";
 import { RecommendationPill } from "@/components/engagement/ExpansionPanel";
 import { resolveAsOf } from "@/lib/engagement/as-of";
 import { AsOfNote } from "@/components/AsOfNote";
+import { getEngagement } from "@/lib/engagement/data";
 import { accountExpansion } from "@/lib/engagement/expansion";
 import { accountRenewalAid, reviewPriorityLabel } from "@/lib/engagement/renewal";
+import { withViewerPortfolio } from "@/lib/tracker/page-session";
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 
@@ -52,7 +54,13 @@ function getRenewalStatus(dateStr: string, asOf: string) {
   };
 }
 
-export default async function AccountHealthPage({
+export default function AccountHealthPage(props: {
+  searchParams?: Promise<Record<string, string | undefined>>;
+}) {
+  return withViewerPortfolio(() => renderAccountHealth(props));
+}
+
+async function renderAccountHealth({
   searchParams,
 }: {
   searchParams?: Promise<Record<string, string | undefined>>;
@@ -93,9 +101,10 @@ export default async function AccountHealthPage({
   const processedAccounts = filteredAccounts.map((account) => {
     const health = accountHealth(account.id);
     const renewalStatus = getRenewalStatus(account.renewalDate, asOf);
-    const expansion = accountExpansion(account.id, asOf);
-    const renewal = accountRenewalAid(account.id, asOf);
-    const action = recommendAction(account, blockers, health, expansion.recommendation);
+    const recorded = getEngagement(account.id);
+    const expansion = recorded ? accountExpansion(account.id, asOf) : null;
+    const renewal = recorded ? accountRenewalAid(account.id, asOf) : null;
+    const action = recommendAction(account, blockers, health, expansion?.recommendation);
 
     let urgencyScore = 0;
     if (renewalStatus.daysLeft <= 90 && (health.band === "at_risk" || health.band === "needs_attention")) {
@@ -131,6 +140,14 @@ export default async function AccountHealthPage({
         </dl>
       </PageHeader>
 
+      <p className="mb-6 text-sm text-gray-600">
+        Sample accounts are labelled Account A onward.{" "}
+        <Link href="/tracker" className="font-medium text-link underline">
+          Open the tracker
+        </Link>{" "}
+        to add an account, a blocker, or a feedback note. What you save stays with this sign-in.
+      </p>
+
       {/* Filter UI Form (Pure Server-Side Action using standard HTML GET) */}
       <form method="GET" className="mb-8 grid gap-4 rounded-lg border border-gray-200 bg-gray-50 p-4 sm:grid-cols-3">
         <div>
@@ -140,7 +157,7 @@ export default async function AccountHealthPage({
             id="search"
             name="search"
             defaultValue={search}
-            placeholder="e.g. Meridian"
+            placeholder="e.g. Account A"
             className="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-700 shadow-sm focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-focus"
           />
         </div>
@@ -601,7 +618,7 @@ export default async function AccountHealthPage({
                       <span className={`inline-flex items-center rounded border px-1.5 py-0.5 text-xs font-semibold ${deltaClass}`}>
                         {deltaText}
                       </span>
-                      {renewal.reviewPriority !== "routine" && (
+                      {renewal && renewal.reviewPriority !== "routine" && (
                         <span
                           className="inline-flex items-center rounded bg-amber-50 px-1.5 py-0.5 text-xs font-bold tracking-wider text-amber-800 uppercase"
                           title={renewal.disclaimer}
@@ -610,12 +627,16 @@ export default async function AccountHealthPage({
                         </span>
                       )}
                     </div>
-                    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-gray-500">
-                      <RecommendationPill recommendation={expansion.recommendation} />
-                      <span>
-                        {expansion.counts.met} of 6 expansion criteria met, {expansion.counts.unknown} unknown
-                      </span>
-                    </div>
+                    {expansion ? (
+                      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-gray-500">
+                        <RecommendationPill recommendation={expansion.recommendation} />
+                        <span>
+                          {expansion.counts.met} of 6 expansion criteria met, {expansion.counts.unknown} unknown
+                        </span>
+                      </div>
+                    ) : (
+                      <p className="mt-2 text-xs text-gray-500">Expansion evidence is not captured for this account.</p>
+                    )}
                   </div>
                   <HealthBadge health={health} breakdown={health.breakdown} />
                 </div>

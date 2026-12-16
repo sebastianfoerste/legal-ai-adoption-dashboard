@@ -20,6 +20,7 @@ import { SyntheticNotice } from "@/components/SyntheticNotice";
 import { ListFilters } from "@/components/ListFilters";
 import { filterFields, listHref, matchesIntervention, parseListFilter } from "@/lib/list-filters";
 import { getSavedViews } from "@/lib/views";
+import { withViewerPortfolio } from "@/lib/tracker/page-session";
 
 const stageMeaning: Record<InterventionStage, string> = {
   proposed: "A problem, its evidence and a hypothesis are recorded. Nothing has started.",
@@ -30,7 +31,11 @@ const stageMeaning: Record<InterventionStage, string> = {
     "Follow-up observations were compared with the expected result. The result can still be that it was not achieved.",
 };
 
-export default async function InterventionsPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+export default function InterventionsPage(props: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  return withViewerPortfolio(() => renderInterventions(props));
+}
+
+async function renderInterventions({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const query = (await searchParams) ?? {};
   const asOfState = resolveAsOf(query.asOf);
   const asOf = asOfState.date;

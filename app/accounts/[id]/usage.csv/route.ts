@@ -1,10 +1,15 @@
 import { getAccounts } from "../../../../lib/data";
 import { resolveAsOf } from "../../../../lib/engagement/as-of";
 import { practiceGroupUsageCsv } from "../../../../lib/exports/practice-group-usage";
+import { withViewerRequest } from "../../../../lib/tracker/session";
 
 // A download, like /insights/report: per-practice-group usage for one synthetic account,
 // a draft for account-owner review. Not an API; nothing is sent anywhere.
-export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
+export function GET(request: Request, context: { params: Promise<{ id: string }> }) {
+  return withViewerRequest(request, () => renderUsage(request, context.params));
+}
+
+async function renderUsage(request: Request, params: Promise<{ id: string }>) {
   const { id } = await params;
   const account = getAccounts().find((a) => a.id === id);
   if (!account) {
