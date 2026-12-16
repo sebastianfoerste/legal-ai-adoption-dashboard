@@ -48,6 +48,9 @@ next-env.d.ts
 # local agent worktrees and preview configuration
 /.claude/
 
+# local database for development (never commit or publish)
+.pglite/
+
 # private research store: participant records never enter this repository
 /private-research/
 *.private.json

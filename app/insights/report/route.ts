@@ -1,6 +1,7 @@
 import { adoptionInsightsSnapshot } from "../../../lib/adoption-insights";
 import { resolveAsOf } from "../../../lib/engagement/as-of";
 import { buildCustomerReview } from "../../../lib/engagement/customer-review";
+import { withViewerRequest } from "../../../lib/tracker/session";
 
 function markdownDownload(body: string, filename: string) {
   return new Response(body, {
@@ -15,6 +16,10 @@ function markdownDownload(body: string, filename: string) {
 // Without a query this serves the portfolio report. With ?account=<id> it serves that
 // account's customer review. Both are synthetic drafts for account-owner review.
 export function GET(request: Request) {
+  return withViewerRequest(request, () => renderReport(request));
+}
+
+function renderReport(request: Request) {
   const query = new URL(request.url).searchParams;
   const accountId = query.get("account");
   if (accountId) {

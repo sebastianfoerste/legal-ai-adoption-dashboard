@@ -9,16 +9,24 @@ import { formatDate, resolveAsOf } from "@/lib/engagement/as-of";
 import { getEngagement, specialistLabel } from "@/lib/engagement/data";
 import { accountExpansion } from "@/lib/engagement/expansion";
 import { RecommendationPill } from "@/components/engagement/ExpansionPanel";
+import { withViewerPortfolio } from "@/lib/tracker/page-session";
 
-export default async function AdoptionInsightsPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+export default function AdoptionInsightsPage(props: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  return withViewerPortfolio(() => renderInsights(props));
+}
+
+async function renderInsights({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const asOf = resolveAsOf((await searchParams)?.asOf).date;
   const { answer, recommendations, leadershipReport } = adoptionInsightsSnapshot();
   const governance = workflowGovernanceSnapshot();
-  const reviews = getAccounts().map((account) => ({
-    account,
-    expansion: accountExpansion(account.id, asOf),
-    engagement: getEngagement(account.id),
-  }));
+  const reviews = getAccounts().map((account) => {
+    const engagement = getEngagement(account.id);
+    return {
+      account,
+      expansion: engagement ? accountExpansion(account.id, asOf) : null,
+      engagement,
+    };
+  });
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-6 py-8">
       <header>
@@ -95,7 +103,7 @@ export default async function AdoptionInsightsPage({ searchParams }: { searchPar
               {reviews.map(({ account, expansion, engagement }) => (
                 <tr key={account.id}>
                   <td className="px-3 py-3 font-medium text-gray-900">{account.name}</td>
-                  <td className="px-3 py-3"><RecommendationPill recommendation={expansion.recommendation} short /></td>
+                  <td className="px-3 py-3">{expansion ? <RecommendationPill recommendation={expansion.recommendation} short /> : <span className="text-gray-500">Not captured</span>}</td>
                   <td className="whitespace-nowrap px-3 py-3 text-gray-600">{engagement ? formatDate(engagement.nextReviewDate) : "Unknown"}</td>
                   <td className="px-3 py-3 text-gray-600">{engagement ? specialistLabel(engagement.reviewOwnerId) : "Unknown"}</td>
                   <td className="whitespace-nowrap px-3 py-3">

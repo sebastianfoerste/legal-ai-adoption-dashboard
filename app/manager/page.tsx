@@ -7,7 +7,7 @@ import { Meter } from "@/components/charts/Meter";
 import { getAccounts } from "@/lib/data";
 import { accountHealth } from "@/lib/aggregate";
 import { formatDate, resolveAsOf } from "@/lib/engagement/as-of";
-import { getTeam, specialistLabel } from "@/lib/engagement/data";
+import { getTeam, getEngagement, specialistLabel } from "@/lib/engagement/data";
 import { accountExpansion } from "@/lib/engagement/expansion";
 import {
   accountAttention,
@@ -27,11 +27,16 @@ import { SeverityTag } from "@/components/SeverityTag";
 import { SyntheticNotice } from "@/components/SyntheticNotice";
 import { RecommendationPill } from "@/components/engagement/ExpansionPanel";
 import { Pill, type Tone } from "@/components/engagement/Pill";
+import { withViewerPortfolio } from "@/lib/tracker/page-session";
 
 const urgencyTone: Record<Urgency, Tone> = { act_now: "bad", this_week: "warn", watch: "neutral" };
 const complexityTone = { low: "neutral", medium: "info", high: "warn" } as const;
 
-export default async function ManagerPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+export default function ManagerPage(props: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  return withViewerPortfolio(() => renderManager(props));
+}
+
+async function renderManager({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const asOfState = resolveAsOf((await searchParams)?.asOf);
   const asOf = asOfState.date;
   const accounts = getAccounts();
@@ -324,7 +329,8 @@ export default async function ManagerPage({ searchParams }: { searchParams?: Pro
             </thead>
             <tbody className="divide-y divide-gray-100">
               {accounts.map((account) => {
-                const expansion = accountExpansion(account.id, asOf);
+                const recorded = getEngagement(account.id);
+                const expansion = recorded ? accountExpansion(account.id, asOf) : null;
                 return (
                   <tr key={account.id}>
                     <td className="px-3 py-3 font-medium text-gray-900">
@@ -338,13 +344,13 @@ export default async function ManagerPage({ searchParams }: { searchParams?: Pro
                       </div>
                     </td>
                     <td className="px-3 py-3">
-                      <RecommendationPill recommendation={expansion.recommendation} short />
+                      {expansion ? <RecommendationPill recommendation={expansion.recommendation} short /> : <span className="text-gray-500">Not captured</span>}
                     </td>
-                    <td className="px-3 py-3 text-emerald-700">{expansion.counts.met}</td>
-                    <td className="px-3 py-3 text-red-700">{expansion.counts.not_met}</td>
-                    <td className="px-3 py-3 text-gray-500">{expansion.counts.unknown}</td>
+                    <td className="px-3 py-3 text-emerald-700">{expansion ? expansion.counts.met : "Unknown"}</td>
+                    <td className="px-3 py-3 text-red-700">{expansion ? expansion.counts.not_met : "Unknown"}</td>
+                    <td className="px-3 py-3 text-gray-500">{expansion ? expansion.counts.unknown : "Unknown"}</td>
                     <td className="px-3 py-3 text-gray-600">
-                      {expansion.missingEvidence.length} item(s)
+                      {expansion ? `${expansion.missingEvidence.length} item(s)` : "Unknown"}
                     </td>
                   </tr>
                 );

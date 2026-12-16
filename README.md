@@ -2,10 +2,11 @@
 
 [![CI](https://github.com/sebastianfoerste/legal-ai-adoption-dashboard/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sebastianfoerste/legal-ai-adoption-dashboard/actions/workflows/ci.yml)
 
-A mock dashboard for steering legal-AI adoption in a law firm or in-house team.
+A tracker for legal-AI adoption in a law firm or in-house team.
 It shows how a Customer Success Manager, Legal Engineer, or Innovation lead watches
 adoption, catches accounts before they stall, and turns friction into product
-feedback.
+feedback. Sign-in comes from Grok Bot. Signed-in edits are stored in the app database, starting from sample
+accounts labelled Account A onward.
 
 **Public-safety posture:** synthetic account data only, source provenance for dashboard inputs, review-gated legal outputs, and no legal advice.
 
@@ -22,7 +23,7 @@ Needs Node.js 22 or later, pnpm 11 or later and, for `make check`, Python 3.11 o
 ```bash
 pnpm install
 pnpm dev          # http://localhost:3000
-pnpm test         # the adoption health score and data layer are unit-tested
+pnpm test         # health score, data layer, and saved-record persistence
 ```
 
 Deterministic tests cover health scoring, adoption denominators, intervention states, the value verdict, expansion decisions, Adoption Cockpit analytics and data contracts.
@@ -31,14 +32,12 @@ Deterministic tests cover health scoring, adoption denominators, intervention st
 
 ## Synthetic data statement
 
-Every record in `data/` is synthetic and exists only for demonstration. No real client,
-firm, or in-house team is represented; account names are invented. No personal data.
+Records in `data/` and the database seed are synthetic. Sample accounts are labelled Account A onward. No personal data.
 See [`data/README.md`](data/README.md).
 
 ## Documentation
 
 See [CASE_STUDY.md](CASE_STUDY.md) for what the project demonstrates and its limits, and [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md) for a ten-minute walk-through.
-The guide follows two synthetic scenarios: an account whose stalled adoption was diagnosed and recovered, and a heavily used account where expansion is inappropriate.
 
 - [Docs index](docs/README.md): every guide
 - [Overview](docs/overview.md): framing questions, adoption path, problem, target user, [what this proves](docs/overview.md#what-this-proves), a customer meeting, [limitations](docs/overview.md#limitations), stack
