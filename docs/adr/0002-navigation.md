@@ -11,8 +11,8 @@
   Portfolio, Adoption signals, Product loop. Below it the same list wraps as a row. A skip
   link jumps to `#content`. `lib/navigation.ts` holds the groups, and a test fails when a
   top-level route is missing. `app/not-found.tsx` is a Server Component; `app/error.tsx` is
-  a client component, as Next requires, retries with `unstable_retry` and sends nothing
-  anywhere.
+  a client component, as Next requires, retries with `retry` (`unstable_retry` before Next.js
+  16.3.0) and sends nothing anywhere.
 - **No `loading.tsx` (amended after review, 2026-10-21).** A root `app/loading.tsx` shipped
   first. It wraps every page in Suspense, so the response streams and `notFound()` can no
   longer set the status: `/accounts/unknown-id` returned 200 instead of 404 (Next's
