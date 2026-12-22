@@ -4,10 +4,10 @@
 // developer match the message to the server log.
 export default function RouteError({
   error,
-  unstable_retry,
+  retry,
 }: {
   error: Error & { digest?: string };
-  unstable_retry: () => void;
+  retry: () => void;
 }) {
   return (
     <main className="mx-auto max-w-5xl px-6 py-10">
@@ -19,7 +19,7 @@ export default function RouteError({
       </p>
       <button
         type="button"
-        onClick={() => unstable_retry()}
+        onClick={() => retry()}
         className="mt-4 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-focus"
       >
         Try again

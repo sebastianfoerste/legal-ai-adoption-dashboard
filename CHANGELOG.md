@@ -57,6 +57,10 @@ From the October 2026 competitive research ([plan](docs/research/adaptation-plan
 
 ### Fixed
 
+- "Try again" on the error page threw an error and left the page as it was. Next.js 16.3.0
+  renamed the prop `app/error.tsx` retries with from `unstable_retry` to `retry`, so the button
+  had failed since the update to 16.4.3. `lib/route-error.test.ts` takes the props from the
+  error boundary of the installed Next.js version, so another rename fails the suite.
 - Printing from Firefox left the synthetic-data and review notice off most pages: Firefox
   ignores the page margin box that carried it. The layout now also prints the line as a
   footer that Firefox repeats on every page, so both Chromium and Firefox carry it on every
