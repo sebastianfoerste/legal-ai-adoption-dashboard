@@ -31,7 +31,8 @@ export type PowerUserGroup = {
 export type PracticeGroupUsageSummary = {
   practiceGroup: string;
   activeUsers: number;
-  dailyUsageAmongLicensedUsers: number;
+  /** null for a group without active users: no per-user rate exists, shown as Unknown. */
+  dailyUsageAmongLicensedUsers: number | null;
   workflowRuns: number;
   reviewTables: number;
   draftOutputs: number;
@@ -43,6 +44,7 @@ export type BenchmarkInsight = {
   metric: string;
   /** null when the firm's value is not captured; then the status is "unknown", never a guess. */
   firmValue: number | null;
+  /** The status compares a ratio to this median, so a median of 0 leaves it "unknown" too. */
   peerMedian: number;
   status: "ahead" | "near_peer" | "behind" | "unknown";
   action: string;
@@ -51,7 +53,8 @@ export type BenchmarkInsight = {
 export type ReleaseAction = {
   release: string;
   status: "enabled" | "pilot" | "not_enabled";
-  eligibleUsers: number;
+  /** Active users of the workflows on this release; null when no workflow records it. */
+  eligibleUsers: number | null;
   recommendedAction: string;
   gate: string;
   reviewGateControl: ReviewGate;
@@ -149,7 +152,8 @@ export type AdoptionCockpitProductSurfaceCoverage = {
     | "Lists"
     | "Mobile handoff";
   status: "implemented" | "pilot" | "metadata_only" | "blocked";
-  usageSignal: number;
+  /** null when nothing recorded in the data feeds the signal: shown as Unknown. */
+  usageSignal: number | null;
   reviewGate: string;
 };
 
@@ -295,11 +299,7 @@ export function adoptionCockpitReport(): AdoptionCockpitReport {
     verificationRate,
     blockedOutputs,
   });
-  const releaseActions = buildReleaseActions({
-    workflows,
-    releaseReadiness,
-    activeUsers,
-  });
+  const releaseActions = buildReleaseActions({ workflows, releaseReadiness });
   const promptReadiness = buildPromptReadiness({ workflows, accountById });
   const leadershipBrief = buildLeadershipBrief({
     verificationRate,
@@ -373,13 +373,13 @@ export function adoptionCockpitReport(): AdoptionCockpitReport {
   };
 }
 
-function buildPracticeGroupUsage(workflows: ReturnType<typeof getWorkflowUsage>): PracticeGroupUsageSummary[] {
+export function buildPracticeGroupUsage(workflows: ReturnType<typeof getWorkflowUsage>): PracticeGroupUsageSummary[] {
   const groups = new Map<string, PracticeGroupUsageSummary>();
   for (const workflow of workflows) {
 	    const current = groups.get(workflow.practiceGroup) ?? {
 	      practiceGroup: workflow.practiceGroup,
 	      activeUsers: 0,
-      dailyUsageAmongLicensedUsers: 0,
+      dailyUsageAmongLicensedUsers: null,
 	      workflowRuns: 0,
       reviewTables: 0,
       draftOutputs: 0,
@@ -398,7 +398,7 @@ function buildPracticeGroupUsage(workflows: ReturnType<typeof getWorkflowUsage>)
     .map((group) => ({
       ...group,
       dailyUsageAmongLicensedUsers:
-        group.activeUsers === 0 ? 0 : Math.round((group.workflowRuns / (group.activeUsers * 5)) * 100) / 100,
+        group.activeUsers === 0 ? null : Math.round((group.workflowRuns / (group.activeUsers * 5)) * 100) / 100,
     }))
     .sort((left, right) => right.workflowRuns - left.workflowRuns);
 }
@@ -455,8 +455,14 @@ function buildPromptReadiness({
 export const formatRate = (rate: number | null): string =>
   rate === null ? "Unknown" : `${Math.round(rate * 100)}%`;
 
-function benchmarkStatus(value: number, peerMedian: number, higherIsBetter = true): BenchmarkInsight["status"] {
-  const ratio = peerMedian === 0 ? 1 : value / peerMedian;
+/** Unknown without a firm value, and against a median of 0, where no ratio exists to compare. */
+export function benchmarkStatus(
+  value: number | null,
+  peerMedian: number,
+  higherIsBetter = true,
+): BenchmarkInsight["status"] {
+  if (value === null || peerMedian === 0) return "unknown";
+  const ratio = value / peerMedian;
   if (higherIsBetter) {
     if (ratio >= 1.1) return "ahead";
     if (ratio >= 0.9) return "near_peer";
@@ -496,19 +502,23 @@ function buildBenchmarks({
     metric: row.metric,
     firmValue: row.firmValue,
     peerMedian: row.peerMedian,
-    status: row.firmValue === null ? "unknown" : benchmarkStatus(row.firmValue, row.peerMedian, row.higherIsBetter ?? true),
+    status: benchmarkStatus(row.firmValue, row.peerMedian, row.higherIsBetter ?? true),
     action: row.action,
   }));
+}
+
+/** Active users of the workflows that record a release; null when none does, never a guess. */
+export function eligibleUsersOn(workflows: ReturnType<typeof getWorkflowUsage>, release: string): number | null {
+  const matching = workflows.filter((workflow) => workflow.lastReleaseEnabled === release);
+  return matching.length === 0 ? null : matching.reduce((total, workflow) => total + workflow.activeUsers, 0);
 }
 
 function buildReleaseActions({
   workflows,
   releaseReadiness,
-  activeUsers,
 }: {
   workflows: ReturnType<typeof getWorkflowUsage>;
   releaseReadiness: string[];
-  activeUsers: number;
 }): ReleaseAction[] {
   const enabled = new Set(releaseReadiness);
   const releasePlan = [
@@ -523,9 +533,6 @@ function buildReleaseActions({
   ];
 
   return releasePlan.map((release) => {
-    const matching = workflows.filter((workflow) => workflow.lastReleaseEnabled === release);
-    const eligibleUsers =
-      matching.reduce((total, workflow) => total + workflow.activeUsers, 0) || Math.max(3, Math.round(activeUsers / 5));
     const status: ReleaseAction["status"] = enabled.has(release)
       ? "enabled"
       : release === "Review table export" || release === "Shared review spaces"
@@ -534,7 +541,7 @@ function buildReleaseActions({
 	    return {
 	      release,
       status,
-      eligibleUsers,
+      eligibleUsers: eligibleUsersOn(workflows, release),
       recommendedAction:
         status === "enabled"
           ? "Measure verified output use and identify the next workflow candidate."
@@ -822,7 +829,7 @@ function buildAdoptionControls({
     {
       surface: "Agent",
       status: releaseStatus.get("Workflow agents") === "enabled" ? "implemented" : "pilot",
-      usageSignal: productRuns.get("agents") ?? 0,
+      usageSignal: productRuns.get("agents") ?? null,
       reviewGate,
     },
     {
@@ -840,7 +847,7 @@ function buildAdoptionControls({
     {
       surface: "Legal Research",
       status: releaseStatus.get("Pinpoint citations") === "enabled" ? "implemented" : "pilot",
-      usageSignal: productUsage.find((product) => product.product === "assistant")?.runs ?? 0,
+      usageSignal: productRuns.get("assistant") ?? null,
       reviewGate,
     },
     {
@@ -852,13 +859,13 @@ function buildAdoptionControls({
     {
       surface: "Outlook",
       status: productRuns.has("outlook") ? "implemented" : "metadata_only",
-      usageSignal: productRuns.get("outlook") ?? 0,
+      usageSignal: productRuns.get("outlook") ?? null,
       reviewGate,
     },
     {
       surface: "Portal",
       status: releaseStatus.get("Shared review spaces") === "pilot" ? "pilot" : "metadata_only",
-      usageSignal: releaseActions.find((release) => release.release === "Shared review spaces")?.eligibleUsers ?? 0,
+      usageSignal: releaseActions.find((release) => release.release === "Shared review spaces")?.eligibleUsers ?? null,
       reviewGate,
     },
     {

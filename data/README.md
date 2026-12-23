@@ -35,7 +35,12 @@ shown as "Unknown".
 
 Two accounts carry a scenario: `acct-005` (scenario A, stalled adoption diagnosed and
 recovered) and `acct-004` (scenario B, high activity where expansion is inappropriate).
-`previousHealthScore` in `accounts.json` is stated under the current health formula.
+`previousHealthScore` in `accounts.json` is stated under the current health formula. It and
+`queriesPerWeek` may be `null`, which means that the value was not captured.
+
+`workflows.json` and `accounts.json` describe the same practice groups: no workflow has more
+active users than its group in `accounts.json`, and the groups of an account hold all of its
+seats. `lib/attribution.test.ts` checks both.
 
 The data exists to make the dashboard's logic — the adoption health score, blocker
 triage, and product-feedback routing — visible on a realistic-looking but fabricated

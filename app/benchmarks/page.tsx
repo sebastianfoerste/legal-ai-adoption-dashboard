@@ -4,8 +4,10 @@ import { Card } from "@/components/Card";
 
 export const metadata: Metadata = { title: "Practice-Group Benchmarks" };
 import { PageHeader } from "@/components/PageHeader";
+import { BenchmarkAttributionTable } from "@/components/AttributionCheck";
 import { adoptionCockpitReport } from "@/lib/adoption-cockpit";
-import { SUPPRESSION_NOTE, UNBANDED_NOTE, buildPracticeGroupBenchmark, type PracticeGroupTrend } from "@/lib/benchmarking";
+import { formatAttributed, practiceGroupAttribution } from "@/lib/attribution";
+import { SUPPRESSION_NOTE, buildPracticeGroupBenchmark, type PracticeGroupTrend } from "@/lib/benchmarking";
 import { getAccounts, getWorkflowUsage } from "@/lib/data";
 import { CountWindows } from "@/components/CountWindows";
 import { commonWeeks } from "@/lib/count-windows";
@@ -31,8 +33,13 @@ async function renderBenchmarks({
 }) {
   const asOf = resolveAsOf((await searchParams)?.asOf).date;
   const report = adoptionCockpitReport();
-  const trends: PracticeGroupTrend[] = getAccounts().flatMap(account => account.practiceGroups.map(group => ({ practiceGroup: group.name, weeklyActiveUsers: group.weeklyActiveUsers })));
-  const benchmark = buildPracticeGroupBenchmark({ usage: report.practiceGroupUsage, trends });
+  const accounts = getAccounts();
+  const workflows = getWorkflowUsage();
+  const trends: PracticeGroupTrend[] = accounts.flatMap(account => account.practiceGroups.map(group => ({ practiceGroup: group.name, weeklyActiveUsers: group.weeklyActiveUsers })));
+  const attribution = Object.fromEntries(
+    report.practiceGroupUsage.map(({ practiceGroup }) => [practiceGroup, practiceGroupAttribution(practiceGroup, accounts, workflows)]),
+  );
+  const benchmark = buildPracticeGroupBenchmark({ usage: report.practiceGroupUsage, trends, attribution });
   return (
     <main className="mx-auto max-w-5xl px-6 py-10">
       <PageHeader title="Practice-Group Benchmarks" subtitle="Internal cohort bands and adoption trends derived from synthetic usage data, with account-owner review required." />
@@ -46,13 +53,17 @@ async function renderBenchmarks({
         <CountWindows
           panel="practiceGroupBenchmarks"
           asOf={asOf}
-          weeks={commonWeeks([...getWorkflowUsage().map((w) => w.weeklyRuns), ...trends.map((t) => t.weeklyActiveUsers)])}
+          weeks={commonWeeks([...workflows.map((w) => w.weeklyRuns), ...trends.map((t) => t.weeklyActiveUsers)])}
           className="mt-4"
         />
         <p className="mt-2 text-xs text-gray-500">{SUPPRESSION_NOTE}</p>
-        {benchmark.rows.some(row => row.band === null) && <p className="mt-2 text-xs text-gray-500">{UNBANDED_NOTE}</p>}
         <p className="mt-2 text-xs text-gray-500">{benchmark.reviewGate.note}</p>
       </Card>
+      <div className="mt-6">
+        <Card>
+          <BenchmarkAttributionTable accounts={accounts} usage={report.practiceGroupUsage} workflows={workflows} asOf={asOf} />
+        </Card>
+      </div>
       <div className="mt-6 space-y-4">
         {benchmark.rows.map(row => (
           <Card key={row.practiceGroup}>
@@ -70,6 +81,13 @@ async function renderBenchmarks({
               <Metric label="Verified" value={share(row.verifiedShare)} />
               <Metric label="WAU trend (latest minus first week)" value={trend(row.trendDelta)} />
             </dl>
+            <p className="mt-3 text-sm text-gray-700">
+              {formatAttributed(row.attribution)}
+              {!row.attribution.interpretable && <span className="text-muted"> (not interpretable)</span>}
+            </p>
+            {row.unbandedReasons.length > 0 && (
+              <p className="mt-1 text-xs text-gray-600">Not banded. {row.unbandedReasons.join(" ")}</p>
+            )}
             {row.insights.length > 0 && <ul className="mt-4 list-disc space-y-1 pl-5 text-sm text-gray-600">{row.insights.map(insight => <li key={insight}>{insight}</li>)}</ul>}
           </Card>
         ))}

@@ -23,7 +23,18 @@ export interface HealthResult {
   band: HealthBand;
   breakdown: HealthBreakdown;
   unknownComponents: HealthComponent[];
+  /** The published formula behind the score; null when another configuration was passed in. */
+  formulaVersion: string | null;
 }
+
+/**
+ * Names the formula: the weights and penalties in data/health-config.json, the band floors
+ * below and the arithmetic of `computeHealth`. Raise it with any change to one of them, so
+ * that scores from different formulas are never read as one series. lib/health-version.test.ts
+ * fails on a change without a new version; docs/MEASUREMENT_DICTIONARY.md, section 7, lists
+ * the versions.
+ */
+export const HEALTH_FORMULA_VERSION = "legal-ai-adoption.health-score.v2";
 
 /** The lowest score in each band above "at risk". Shown to users by lib/health-explain.ts. */
 export const BAND_FLOORS = { needs_attention: 40, steady: 60, healthy: 80 } as const;
@@ -37,6 +48,9 @@ const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x
  *
  * Feedback routed to Product is deliberately not an input: forwarding a complaint is a
  * vendor process step and leaves the customer's outcome unchanged.
+ *
+ * Zero seats count as zero licence use here, unlike the rates shown beside the score, which
+ * read Unknown. It is part of the published arithmetic; changing it needs a new version.
  */
 export function computeHealth(input: HealthInput, config = healthConfig): HealthResult {
   const utilization = input.seats > 0 ? clamp(input.activeUsers / input.seats, 0, 1) : 0;
@@ -88,5 +102,6 @@ export function computeHealth(input: HealthInput, config = healthConfig): Health
     band,
     breakdown: { utilizationPts, trendPts, reviewedCompletionPts, penalty },
     unknownComponents: reviewedCompletion === null ? ["reviewedCompletion"] : [],
+    formulaVersion: config === healthConfig ? HEALTH_FORMULA_VERSION : null,
   };
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getAccounts, getBlockers, getFeedback } from "../data";
+import { sql } from "../db";
 import { portfolioSummary } from "../portfolio";
 import { sameOriginWrite, safeReturnPath } from "./csrf";
 import { runWithRecords } from "./context";
@@ -70,6 +71,10 @@ describe("tracker persistence", () => {
     const account = records.accounts.find((item) => item.name === "Account F");
     expect(account?.activeUsers).toBe(3);
     expect(records.sampleAccountIds).not.toContain(account?.id);
+    // The form asks for totals only. What it does not ask for is not captured, never 0.
+    expect(account?.previousHealthScore).toBeNull();
+    expect(account?.practiceGroups).toEqual([]);
+    expect(account?.personas).toEqual([]);
 
     const blocker = await applyTrackerAction(owner, {
       intent: "create-blocker",
@@ -107,6 +112,43 @@ describe("tracker persistence", () => {
     const note = (await readTracker(owner)).feedback.find((item) => item.accountId === account!.id && item.theme === "Citation check");
     expect(note?.origin.kind).toBe("approved_aggregate");
     expect(note?.origin.kind).not.toBe("participant_session");
+  });
+
+  it("reads the placeholders of an account created earlier as not captured, and keeps an edit", async () => {
+    const owner = "production:user:placeholders";
+    await readTracker(owner);
+    const id = "acct-7d0f2f4e-52c1-4d0b-9a53-1f4c0a9e6b21";
+    const body = {
+      id,
+      name: "Account P",
+      type: "law_firm",
+      seats: 12,
+      activeUsers: 3,
+      weeklyActiveUsers: [3, 3],
+      practiceGroups: [{ name: "Corporate", seats: 12, activeUsers: 3, weeklyActiveUsers: [3, 3], queriesPerWeek: 0 }],
+      personas: [{ role: "Associate", count: 12, adoptionRate: 0.25 }],
+      renewalDate: "2027-06-01",
+      previousHealthScore: 0,
+    };
+    await sql("insert into tracker_accounts (owner_sub, id, body, sample) values ($1, $2, $3::jsonb, false)", [
+      owner,
+      id,
+      JSON.stringify(body),
+    ]);
+    const stored = (await readTracker(owner)).accounts.find((account) => account.id === id);
+    expect(stored).toMatchObject({ activeUsers: 3, previousHealthScore: null, practiceGroups: [], personas: [] });
+
+    const saved = await applyTrackerAction(owner, {
+      intent: "update-account", id, name: "Account P", type: "law_firm", seats: "12", activeUsers: "0", renewalDate: "2027-06-01",
+    });
+    expect(saved).toEqual({ ok: true });
+    const edited = (await readTracker(owner)).accounts.find((account) => account.id === id);
+    expect(edited).toMatchObject({ activeUsers: 0, previousHealthScore: null, practiceGroups: [] });
+    // A sample account states its own figures and is untouched.
+    const sample = (await readTracker(owner)).accounts.find((account) => account.id === "acct-001");
+    expect(sample?.previousHealthScore).toBe(76);
+    expect(sample?.practiceGroups).toHaveLength(3);
+    expect(sample?.personas.length).toBeGreaterThan(0);
   });
 
   it("refuses another sign-in's record and a value the schema will not store", async () => {

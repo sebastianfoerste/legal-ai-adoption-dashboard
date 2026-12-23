@@ -52,6 +52,10 @@ function seatUse(label: string, seats: number, weekly: number[], latestActive: n
   };
 }
 
+/** Active users divided by seats; null without seats, where no rate exists (shown as Unknown). */
+export const utilisation = (activeUsers: number, seats: number): number | null =>
+  seats > 0 ? activeUsers / seats : null;
+
 export function accountSeatUse(account: Account): { account: SeatUse; groups: SeatUse[] } {
   return {
     account: seatUse("All practice groups", account.seats, account.weeklyActiveUsers, account.activeUsers),

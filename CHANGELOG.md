@@ -8,6 +8,22 @@ From the October 2026 competitive research ([plan](docs/research/adaptation-plan
 
 ### Added
 
+- The health score states its formula version (`legal-ai-adoption.health-score.v2`) on `/`, the
+  account pages, in "How this score is built" and in the portfolio CSV, in the new column
+  "Health Formula Version". The measurement dictionary lists the versions, and a test fails
+  when the formula changes without a new one. Weights and arithmetic are unchanged.
+- The spread behind every median of the value measurement: n, the 75th percentile and, for the
+  median active time per accepted result, the 25th percentile and the range. Percentiles need
+  ten values. The figures appear on the account page and in the downloaded customer review.
+  The verdict is unchanged and no significance test is run.
+- An attribution check on `/benchmarks` and the account pages: "Attributed: n of N seats", a
+  comparison of workflow active users with seats, and "not interpretable" when a workflow has
+  more users than its group has seats, when fewer than 50% of the seats are attributed, or
+  when the seats do not add up. Such a group gets no band. The medians are unchanged and both
+  thresholds are uncalibrated. `/benchmarks` now also says that its active users are added
+  across workflows, so a person who uses several is counted once in each.
+- A test that calls every exported function under `lib/` that returns a figure with missing
+  input and with a real zero, and fails on a new export until it is classified.
 - Print and PDF: a print stylesheet drops navigation and controls and puts the synthetic-data
   and review notice on every printed page. ([ADR 0004](docs/adr/0004-exports.md), accepted
   for PDF)
@@ -57,6 +73,20 @@ From the October 2026 competitive research ([plan](docs/research/adaptation-plan
 
 ### Fixed
 
+- Figures without recorded data read Unknown where they read 0 or a guess: the completion,
+  reopening and reviewer-coverage rates and the average times on `/insights`, the time saved,
+  the seat use of an account without seats, the active users of a release without a recorded
+  workflow (a fifth of all users was shown), the usage signal of a portal surface without
+  recorded use, and active minutes per accepted result without a recorded minute. That figure
+  is marked as a lower bound when some attempts have no complete time record.
+- An account created in the tracker showed a rise from a last QBR score of 0, and a practice
+  group "Corporate" with 0 queries per week and a persona row, both worked out from its totals.
+  The form asks for none of them. All three now read Unknown, also for accounts created
+  earlier, and such an account no longer enters the Corporate trend on `/benchmarks`.
+- `/benchmarks` gave "fewer than 3 groups are measured" as the reason for every group without a
+  band. Each group now states its own reasons, and groups without a band follow the banded ones.
+- Five workflow records in `data/workflows.json` had more active users than their practice
+  group. They now agree with `data/accounts.json`.
 - "Try again" on the error page threw an error and left the page as it was. Next.js 16.3.0
   renamed the prop `app/error.tsx` retries with from `unstable_retry` to `retry`, so the button
   had failed since the update to 16.4.3. `lib/route-error.test.ts` takes the props from the

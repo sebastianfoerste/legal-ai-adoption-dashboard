@@ -1,6 +1,5 @@
 import { sql } from "../db";
 import {
-  accountSchema,
   blockerSchema,
   feedbackItemSchema,
   type Account,
@@ -20,6 +19,7 @@ import {
   readCount,
   readDate,
   readLabel,
+  readStoredAccount,
   severity,
   withUsage,
   type TrackerError,
@@ -84,7 +84,7 @@ export async function readTracker(ownerSub: string): Promise<ViewerRecords> {
     [ownerSub],
   );
   return {
-    accounts: accounts.map((row) => accountSchema.parse(jsonValue(row.body))),
+    accounts: accounts.map((row) => readStoredAccount(jsonValue(row.body))),
     blockers: blockers.map((row) => blockerSchema.parse(jsonValue(row.body))),
     feedback: feedback.map((row) => feedbackItemSchema.parse(jsonValue(row.body))),
     sampleAccountIds: accounts.filter((row) => isSample(row.sample)).map((row) => row.id),
@@ -125,7 +125,7 @@ async function ownedAccount(ownerSub: string, id: string): Promise<Account | nul
   );
   const row = rows[0];
   if (!row) return null;
-  return accountSchema.parse(jsonValue(row.body));
+  return readStoredAccount(jsonValue(row.body));
 }
 
 function newId(prefix: string): string {

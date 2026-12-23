@@ -26,8 +26,8 @@ recorded) and `review_status` (a draft for account-owner review).
   on the as-of date, stated in every row as `<N> weeks ending <asOf> (oldest first)`, never
   a calendar quarter. N is the longest series in the account. Each group's last count sits
   in the `_latest` column; a shorter series is padded at the oldest end.
-- **Missing values.** An empty cell, never 0: a week a group has no count for, and the
-  utilisation of a group without seats.
+- **Missing values.** An empty cell, never 0: a week a group has no count for, the
+  utilisation of a group without seats, and queries per week that were not captured.
 - **As-of date.** `?asOf=YYYY-MM-DD` sets the date in the window and the file name; an
   invalid value is ignored, as on the pages (`resolveAsOf`).
 
@@ -44,7 +44,9 @@ way the page does (`filterAccounts` in `lib/portfolio-filter.ts`), so the file m
 is shown, and `?asOf=` for the week it states. Columns: `Account ID`, `Account Name`, `Account Type`, `Total Seats`,
 `Active Users`, `Utilization Rate` (four decimals; empty, never 0, for an account without
 seats), `Health Score`, `Health Band`, `Renewal Date`, `Active Users Window` (`week ending <asOf>`),
-`Lag Days` (always empty: no capture delay is recorded), `Data Class` (always `synthetic`).
+`Lag Days` (always empty: no capture delay is recorded), `Health Formula Version` (the formula
+behind `Health Score`; scores are comparable only within one version, see section 7 of the
+[measurement dictionary](MEASUREMENT_DICTIONARY.md)), `Data Class` (always `synthetic`).
 
 Both CSV routes end lines with CRLF (RFC 4180) and neutralise cells a spreadsheet would read
 as a formula: a string that starts with `=`, `+`, `-`, `@`, tab, CR or LF is prefixed with a

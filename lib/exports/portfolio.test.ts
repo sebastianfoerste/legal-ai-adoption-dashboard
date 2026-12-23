@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { accountHealth } from "../aggregate";
 import { getAccounts } from "../data";
+import { HEALTH_FORMULA_VERSION } from "../health";
 import type { Account } from "../schema";
 import { portfolioCsv } from "./portfolio";
 
@@ -33,6 +34,18 @@ describe("portfolioCsv", () => {
     const [header, row] = rows(portfolioCsv(accounts.slice(0, 1), accountHealth, "2026-07-31"));
     expect(header.slice(9, 11)).toEqual(["Active Users Window", "Lag Days"]);
     expect(row.slice(9, 11)).toEqual(["week ending 2026-07-31", ""]);
+  });
+
+  it("states the formula version behind each health score, before the data class", () => {
+    const [header, ...body] = rows(portfolioCsv(accounts, accountHealth, "2026-07-31"));
+    expect(header.slice(-2)).toEqual(["Health Formula Version", "Data Class"]);
+    expect(body.every((r) => r.at(-2) === HEALTH_FORMULA_VERSION)).toBe(true);
+  });
+
+  it("leaves the formula version empty for a score from an unpublished configuration", () => {
+    const unpublished = (id: string) => ({ ...accountHealth(id), formulaVersion: null });
+    const [, row] = rows(portfolioCsv(accounts.slice(0, 1), unpublished, "2026-07-31"));
+    expect(row.at(-2)).toBe("");
   });
 
   it("ends every line with CRLF, like the usage CSV (RFC 4180)", () => {

@@ -20,6 +20,10 @@ or personal data.
 - `lib/health.ts` — the adoption health score. Pure, transparent formula. Unit-tested.
 - `lib/count-windows.ts` — the window and lag stated beside every count. A window the data
   does not state, and every lag, reads "not captured", never 0 or a guess.
+- `lib/attribution.ts`: the seats the workflow records speak for, and whether they agree with
+  the account records. A group that is not interpretable gets no benchmark band.
+- `lib/unknown-not-zero.test.ts`: classifies every exported function under `lib/`. A new one
+  that returns a figure needs a case for missing input and one for a real zero.
 - `lib/data.ts` / `lib/aggregate.ts` — typed data access and per-account aggregation.
 - `lib/engagement/` — the manager layer, one small module per concern: `schema.ts` (strict
   Zod, every record `synthetic: true`), `interventions.ts`, `adoption-trend.ts`, `value.ts`,
@@ -58,7 +62,8 @@ or personal data.
 - TypeScript strict. Any `any` needs an inline justification.
 - Server Components by default. Tailwind for styling, no UI library.
 - The health-score formula is the one piece of real logic — keep it pure and tested.
-  If you change the weights, update `lib/health.test.ts` to match the new arithmetic.
+  If you change the weights, update `lib/health.test.ts` to match the new arithmetic, raise
+  `HEALTH_FORMULA_VERSION` and add a row to section 7 of `docs/MEASUREMENT_DICTIONARY.md`.
 - Keep the human-review-gate framing explicit. Never present this as autonomous legal advice.
 
 ## Commands

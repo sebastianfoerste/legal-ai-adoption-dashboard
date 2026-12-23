@@ -135,6 +135,12 @@ export const PANEL_COUNTS = {
     { label: "Idle, latest week", source: "latest_week" },
     { label: "Idle, week 1", source: "first_week" },
   ],
+  attribution: [
+    { label: "Seats", source: "licences" },
+    { label: "Active users", source: "latest_week" },
+    { label: "Workflow active users", source: "not_dated" },
+  ],
+  benchmarkAttribution: [{ label: "Seats", source: "licences" }],
   personaAdoption: [
     { label: "Seats per role", source: "licences" },
     { label: "Adoption", source: "trailing_30_days" },

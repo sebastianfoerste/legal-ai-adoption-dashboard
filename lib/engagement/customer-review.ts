@@ -33,7 +33,7 @@ import {
 import { openEscalations, overdueCommitments } from "./manager";
 import { accountRenewalAid, reviewPriorityLabel, type RenewalAid } from "./renewal";
 import type { Intervention, Objective } from "./schema";
-import { assessValue, type ValueAssessment } from "./value";
+import { assessValue, spreadText, type PhaseSummary, type ValueAssessment } from "./value";
 import { evidenceSummary } from "../evidence/backlog";
 import { EVIDENCE_SOURCE_FILE, getEvidenceStore } from "../evidence/data";
 import {
@@ -299,6 +299,26 @@ const bullets = (items: string[], empty: string) =>
 const cell = (text: string, caveats: Caveat[] = []) =>
   caveats.length > 0 ? `${text} [${caveats.map((c) => c.replaceAll("_", " ")).join(", ")}]` : text;
 
+/** Each median of the value measurement with its spread and n, one line per phase and figure. */
+function spreadLines(value: ValueAssessment): string[] {
+  const figures = (phase: PhaseSummary): [keyof PhaseSummary["spread"], string, number | null][] => [
+    ["active", "active time per accepted result", phase.medianActiveMinutes],
+    ["producing", "producing", phase.componentMedians.producing],
+    ["humanReview", "human review", phase.componentMedians.humanReview],
+    ["correction", "correction", phase.componentMedians.correction],
+    ["elapsed", "elapsed time", phase.medianElapsedMinutes],
+  ];
+  const lines = [value.baseline, value.followUp].flatMap((phase) =>
+    phase === null
+      ? []
+      : figures(phase)
+          .filter(([, , median]) => median !== null)
+          .map(([key, label, median]) => `- ${phase.label}, ${label}: median ${median} min, ${spreadText(phase.spread[key], key === "active" ? "full" : "short")}`),
+  );
+  if (lines.length === 0) return [];
+  return ["**Spread behind the medians** (n is the number of values; no significance test is run)", "", ...lines, ""];
+}
+
 export function renderCustomerReviewMarkdown(review: Omit<CustomerReview, "markdown">): string {
   const lines: string[] = [
     `# Synthetic customer review: ${review.accountName}`,
@@ -399,6 +419,7 @@ export function renderCustomerReviewMarkdown(review: Omit<CustomerReview, "markd
       "",
       ...value.missingEvidence.map((item) => `- Missing: ${item}`),
       "",
+      ...spreadLines(value),
       `**Verdict:** value ${value.verdict.replace("_", " ")}. ${value.reasons.join(" ")}`,
       "",
       `Productivity: ${value.productivity.replace("_", " ")}. Quality: ${value.quality.replace("_", " ")}. The two are assessed separately.`,
