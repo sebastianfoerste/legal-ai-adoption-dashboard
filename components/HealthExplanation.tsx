@@ -6,7 +6,7 @@ const pts = (value: number) => Math.round(value).toString();
 
 // How the score is built for this account, in the formula's own terms. Collapsed by default;
 // the badge caption above it already carries the points.
-export function HealthExplanation({ health, previousScore }: { health: HealthResult; previousScore?: number }) {
+export function HealthExplanation({ health, previousScore }: { health: HealthResult; previousScore?: number | null }) {
   const e = explainHealth(health, previousScore);
   return (
     <details className="mt-3 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm">
@@ -69,10 +69,24 @@ export function HealthExplanation({ health, previousScore }: { health: HealthRes
           Bands: {e.bands.map((b) => `${b.label} ${b.from}–${b.to}`).join(" · ")}. Weights and penalties are
           read from <code className="font-mono">data/health-config.json</code>.
         </p>
+        <p className="text-xs text-gray-600">
+          Formula version:{" "}
+          {e.formulaVersion === null ? (
+            <span className="italic text-unknown">none, these weights are not published</span>
+          ) : (
+            <code className="font-mono">{e.formulaVersion}</code>
+          )}
+          . Scores are comparable only within one version. The measurement dictionary (section 7) lists the versions.
+        </p>
         {e.change && (
           <p className="text-xs text-gray-600">
             Since the last QBR: {e.change.previous} → {e.change.current} ({e.change.delta > 0 ? "+" : ""}
             {e.change.delta}). {CHANGE_NOTE}
+          </p>
+        )}
+        {previousScore === null && (
+          <p className="text-xs text-gray-600">
+            Since the last QBR: <span className="italic text-unknown">Unknown</span>, no earlier score is recorded.
           </p>
         )}
         {e.notes.map((note) => (

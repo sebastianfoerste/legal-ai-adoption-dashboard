@@ -54,8 +54,11 @@ export function renewalAid(input: RenewalInput, asOf = REVIEW_AS_OF): RenewalAid
   const signals: RenewalSignal[] = [
     {
       label: "Weekly active users",
-      bearing: last >= first ? "favourable" : "adverse",
-      evidence: `${first} to ${last} of ${account.seats} licensed seats over ${weekly.length} weeks.`,
+      bearing: weekly.length === 0 ? "unknown" : last >= first ? "favourable" : "adverse",
+      evidence:
+        weekly.length === 0
+          ? "No weekly series recorded."
+          : `${first} to ${last} of ${account.seats} licensed seats over ${weekly.length} weeks.`,
     },
     {
       label: "High-severity blockers",

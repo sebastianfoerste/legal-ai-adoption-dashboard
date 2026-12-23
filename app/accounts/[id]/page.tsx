@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { getAccounts, getBlockers, getFeedback } from "@/lib/data";
+import { getAccounts, getBlockers, getFeedback, getWorkflowUsage } from "@/lib/data";
 import { accountHealth } from "@/lib/aggregate";
 import { recommendAction } from "@/lib/actions";
+import { formatRate } from "@/lib/adoption-cockpit";
+import { accountAttribution, formatAttributed } from "@/lib/attribution";
 import { computeHealth, type HealthResult } from "@/lib/health";
 import { formatDate, resolveAsOf } from "@/lib/engagement/as-of";
 import { buildCustomerReview } from "@/lib/engagement/customer-review";
@@ -11,11 +13,14 @@ import { specialistLabel, getEngagement } from "@/lib/engagement/data";
 import { assessComplexity } from "@/lib/engagement/capacity";
 import { AsOfNote } from "@/components/AsOfNote";
 import { SeatUseTable } from "@/components/SeatUse";
+import { AccountAttributionTable } from "@/components/AttributionCheck";
 import { HealthExplanation } from "@/components/HealthExplanation";
 import { usageWindowWeeks } from "@/lib/exports/practice-group-usage";
 import { HealthBadge } from "@/components/HealthBadge";
+import { ScoreChange } from "@/components/ScoreChange";
 import { CountWindows } from "@/components/CountWindows";
-import { commonWeeks } from "@/lib/count-windows";
+import { WINDOW_NOT_CAPTURED, commonWeeks } from "@/lib/count-windows";
+import { utilisation } from "@/lib/seat-use";
 import { TrendBar } from "@/components/TrendBar";
 import { PageHeader } from "@/components/PageHeader";
 import { Card } from "@/components/Card";
@@ -27,8 +32,6 @@ import { InterventionCard } from "@/components/engagement/InterventionCard";
 import { ValuePanel } from "@/components/engagement/ValuePanel";
 import type { Account, Blocker, FeedbackItem } from "@/lib/schema";
 import { withViewerPortfolio } from "@/lib/tracker/page-session";
-
-const pct = (n: number) => `${Math.round(n * 100)}%`;
 
 function Unknown({ children }: { children: React.ReactNode }) {
   return (
@@ -85,16 +88,7 @@ async function renderAccount({
   const feedback = getFeedback().filter((f) => f.accountId === account.id);
   const action = recommendAction(account, blockers, health, review.expansion.recommendation);
   const complexity = assessComplexity(engagement.complexity);
-
-  const utilization = account.seats > 0 ? account.activeUsers / account.seats : 0;
-
-  const delta = health.score - account.previousHealthScore;
-  const deltaClass = delta > 0
-    ? "bg-emerald-50 text-emerald-700 border-emerald-100"
-    : delta < 0
-    ? "bg-red-50 text-red-700 border-red-100"
-    : "bg-gray-50 text-gray-600 border-gray-100";
-  const deltaText = delta > 0 ? `+${delta} (QBR ↗)` : delta < 0 ? `${delta} (QBR ↘)` : "Stable (QBR)";
+  const usageWeeks = usageWindowWeeks(account);
 
   return (
     <main className="mx-auto max-w-5xl px-6 py-10">
@@ -106,13 +100,11 @@ async function renderAccount({
 
       <PageHeader
         title={account.name}
-        subtitle={`${account.type === "law_firm" ? "Law firm" : "In-house team"} · ${account.activeUsers}/${account.seats} licensed seats active in the week ending ${formatDate(asOf)} (${pct(utilization)})`}
+        subtitle={`${account.type === "law_firm" ? "Law firm" : "In-house team"} · ${account.activeUsers}/${account.seats} licensed seats active in the week ending ${formatDate(asOf)} (${formatRate(utilisation(account.activeUsers, account.seats))})`}
       >
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <HealthBadge health={health} breakdown={health.breakdown} />
-          <span className={`inline-flex items-center rounded border px-1.5 py-0.5 text-xs font-semibold ${deltaClass}`}>
-            {deltaText}
-          </span>
+          <ScoreChange score={health.score} previous={account.previousHealthScore} />
           <span className="text-sm text-gray-500">Renewal: {formatDate(account.renewalDate)}</span>
         </div>
         <HealthExplanation health={health} previousScore={account.previousHealthScore} />
@@ -258,7 +250,7 @@ async function renderAccount({
               href={`/accounts/${account.id}/usage.csv${asOfState.source === "query" ? `?asOf=${asOf}` : ""}`}
               className="text-xs font-semibold text-link underline hover:text-link-hover focus:outline-none focus:ring-2 focus:ring-focus"
             >
-              Download practice-group usage (CSV, {usageWindowWeeks(account)} weeks to {formatDate(asOf)})
+              Download practice-group usage (CSV, {usageWeeks === null ? WINDOW_NOT_CAPTURED : `${usageWeeks} weeks to ${formatDate(asOf)}`})
             </a>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -279,7 +271,7 @@ async function renderAccount({
                     {g.activeUsers}/{g.seats} active seats
                   </p>
                   <p className="mt-0.5 text-sm text-gray-500">
-                    {g.queriesPerWeek} queries per week
+                    {g.queriesPerWeek ?? "Unknown"} queries per week
                   </p>
                   <div className="mt-3">
                     <span className="text-xs text-muted">Weekly active trend</span>
@@ -301,6 +293,8 @@ async function renderAccount({
         </section>
 
         <SeatUseTable account={account} asOf={asOf} />
+
+        <AccountAttributionTable account={account} workflows={getWorkflowUsage()} asOf={asOf} />
 
         {/* Blockers */}
         <section aria-labelledby="blockers-title">
@@ -389,6 +383,7 @@ function RecordedAccount({
   blockers: Blocker[];
   feedback: FeedbackItem[];
 }) {
+  const { attribution } = accountAttribution(account, getWorkflowUsage());
   return (
     <main className="mx-auto max-w-5xl px-6 py-10">
       <div className="mb-6">
@@ -401,12 +396,17 @@ function RecordedAccount({
         subtitle="Saved in the tracker. Expansion evidence is not captured for this account, so no expansion or renewal recommendation is shown."
       >
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <HealthBadge health={health} />
+          <HealthBadge health={health} breakdown={health.breakdown} />
+          <ScoreChange score={health.score} previous={account.previousHealthScore} />
           <span className="text-sm text-gray-500">Renewal: {formatDate(account.renewalDate)}</span>
           <Link href="/tracker" className="text-sm font-medium text-link underline">
             Edit saved records
           </Link>
         </div>
+        <p className="mt-3 text-sm text-gray-600">
+          {formatAttributed(attribution)}
+          {!attribution.interpretable && ` (not interpretable). ${attribution.reasons.join(" ")}`}
+        </p>
       </PageHeader>
       <section className="mt-8" aria-labelledby="recorded-blockers">
         <h2 id="recorded-blockers" className="text-heading font-semibold">Blockers</h2>

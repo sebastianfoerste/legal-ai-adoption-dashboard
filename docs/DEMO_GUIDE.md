@@ -190,7 +190,8 @@ to hold a human review. It outputs no probability and no score.
   nothing about what happens in real accounts.
 - Thresholds are judgment calls and are uncalibrated: ten for a small cohort or sample, 50%
   of eligible users for sustained use over three periods, 10% for a time improvement.
-- Medians are compared without dispersion or a significance test.
+- Medians are compared without a significance test. The spread behind them is shown and does
+  not enter the verdict.
 - The evidence-loop cases are fixtures. They show that the record can hold a supported, a
   contradicted, an inconclusive and an open result; they are not findings.
 - Nothing has been used by a real specialist team or shown to a real customer.

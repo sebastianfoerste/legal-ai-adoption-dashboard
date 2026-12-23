@@ -158,10 +158,14 @@ correction), quality failures and rework. The observed change is separated from 
 assumption that the intervention caused it. A financial illustration is calculated only
 when value was observed and prints its formula and assumptions.
 
+Every median states the number of values behind it and, from ten values, the 75th percentile.
+The median active time per accepted result adds the 25th percentile and the range. The spread
+does not enter the verdict and no significance test is run.
+
 Implementation:
 
 1. `lib/engagement/value.ts`
-2. `components/engagement/ValuePanel.tsx`
+2. `components/engagement/ValuePanel.tsx` and `components/engagement/SpreadNote.tsx`
 3. `data/value-measurements.json`
 
 ## Manager decisions
@@ -257,12 +261,31 @@ Implementation:
 fewer than 10 active users is named with the reason and its figures are suppressed, and left
 out of the medians, because a small cross-account group could single out the people in it.
 With fewer than three measured groups no group is banded or compared with the median. The
-synthetic Employment group (8 active users) is suppressed.
+synthetic Employment group (5 active users) is suppressed. Every group without a band states
+its own reasons.
 
 Implementation:
 
 1. `lib/benchmarking.ts`
 2. `app/benchmarks/page.tsx`
+
+## Attribution check
+
+"Attributed: 30 of 76 seats" says how many seats belong to a practice group with at least one
+workflow in the usage records (`data/workflows.json`). The line and a table stand on
+`/benchmarks`, per practice group across accounts, and on `/accounts/[id]`, per practice group
+of the account. An account created in the tracker shows the line only. A comparison is not
+interpretable when a workflow has more active users than its group has seats, when fewer than
+50% of the seats are attributed, or when the seats are not recorded or do not add up. Such a
+group gets no band and stays in the medians. A suppressed group is named without figures. The
+[measurement dictionary](MEASUREMENT_DICTIONARY.md) (section 2) lists the rules and marks both
+thresholds as uncalibrated.
+
+Implementation:
+
+1. `lib/attribution.ts`
+2. `components/AttributionCheck.tsx`
+3. `lib/attribution.test.ts`, which also checks that the synthetic files agree with each other
 
 ## Print and PDF
 

@@ -8,7 +8,7 @@ are uncalibrated judgments and are marked as such.
 
 | Rule | Meaning |
 | --- | --- |
-| Unknown is not zero | A count that was not captured is `null` and renders as "Unknown". A rate with an unknown side, or a zero denominator, is unknown. |
+| Unknown is not zero | A count that was not captured is `null` and renders as "Unknown". A rate with an unknown side, or a zero denominator, is unknown. So is an average or a total without a recorded value. The number of records found is known, so it may be 0. `lib/unknown-not-zero.test.ts` calls every exported function under `lib/` that returns a figure with missing input and with a real zero, and fails on a new export until it is classified. The one exception is the arithmetic of the health formula (section 7). |
 | Unknown is not success | Unknown evidence never produces "expand", "demonstrated", "supported" or a green status. |
 | Counts before percentages | Every rate is shown with numerator and denominator. Below 10 in the denominator the percentage is flagged. |
 | As-of date | Every view states its as-of date. Default `2026-07-31`, the date the demo fixtures were written for. Override per request with `?asOf=YYYY-MM-DD`, or for the whole server with `ADOPTION_AS_OF`. A malformed query value is ignored and reported; a malformed environment value stops the server. |
@@ -38,6 +38,37 @@ Within one account a small cohort is flagged, not hidden. Across accounts, on `/
 practice group with fewer than 10 active users is suppressed: named, not measured, and left
 out of the medians; below three measured groups none is banded.
 
+### Attribution coverage (`lib/attribution.ts`)
+
+Runs, outputs and workflow active users come from the workflow usage records
+(`data/workflows.json`). Seats and weekly active users come from the account records. The
+attribution check says how many seats the usage records speak for and whether the two sources
+agree. It does not read adoption series or time measurements, so an account page can show either
+one for a practice group that has no workflow in the usage records.
+
+| Term | Definition |
+| --- | --- |
+| Attributed seats | Seats of practice groups with at least one workflow in the usage records. A group without one may still be active. |
+| Attributed: n of N seats, account page | N is the account's seats |
+| Attributed: n of N seats, `/benchmarks` | N is the practice group's seats across all accounts |
+| Active users, largest workflow | The highest active-user count of a single workflow. The check does not add users across workflows, because one person may use several. |
+| Active users of a group, `/benchmarks` | The sum over the group's workflows. A person who uses several is counted once in each, so the figure can exceed the number of people. The suppression rule above reads this sum. |
+
+| Condition | Result |
+| --- | --- |
+| A workflow has more active users than its practice group has seats | Not interpretable |
+| Fewer than 50% of the seats are attributed (`MIN_ATTRIBUTED_SHARE`) | Not interpretable |
+| No seats are recorded, or the practice groups hold more seats than the account | The share is Unknown and the comparison not interpretable |
+| A workflow has more active users than the group's latest weekly count | Shown in the table. It decides nothing, because workflow active users carry no window. |
+
+A practice group that is not interpretable gets no band on `/benchmarks`. Its figures stay in
+the medians, which this check does not change. The table on `/benchmarks` names a suppressed
+group without its seats. For a group without a workflow in the usage records, the latest weekly
+counts of the accounts decide whether it has fewer than 10 active users. An account created in
+the tracker has no recorded practice group, so its seats count to none. Both thresholds, one
+workflow above the group's seats and 50% of the seats, are judgments and are not calibrated
+against observed data.
+
 Caveats attached to a rate: `small_cohort` (denominator below 10), `incomplete_period`,
 `cohort_changed` (the number of eligible users differs from the previous period, so the two
 rates describe different groups).
@@ -66,7 +97,7 @@ The unit of observation is one **attempt** at the task (`taskObservationSchema`)
 | **Median active time per accepted result** | Median of the task totals of accepted attempts | Accepted attempts with a complete time record |
 | Component medians | Median of each step on its own. Shown for diagnosis. They need not add up to the median above. | Accepted attempts |
 | Accepted share | Accepted attempts | All attempts, abandoned and rejected included |
-| Active minutes per accepted result | All active minutes, failed attempts included | Accepted attempts |
+| Active minutes per accepted result | All recorded active minutes, failed attempts included. Unknown when none was recorded. A lower bound, stated in a caveat, while some attempts have no complete time record. | Accepted attempts |
 | Median elapsed time | Median of `elapsedMinutes` of accepted attempts | Accepted attempts with elapsed time recorded |
 | Quality-failure rate | Accepted results with a quality failure | Accepted results that were checked |
 | Rework rate | Accepted results that were reworked | Accepted results with rework recorded |
@@ -76,6 +107,21 @@ per-task rows (`basis: "component_summary"`), the dashboard shows the figure as 
 component medians (not an observed median of task totals)". It reports no median total, no
 accepted share and no verdict for that measurement, and the customer objective that depends
 on it stays unknown.
+
+**Spread behind a median.** Beside each median the dashboard and the downloaded customer
+review state n, the number of values behind it, and the 75th percentile. For the median active
+time per accepted result they add the 25th percentile and the range.
+
+| Rule | Definition |
+| --- | --- |
+| Percentile method | Linear interpolation at position (n − 1) × p of the sorted values, counted from 0. At p = 0.5 it equals the median. Other methods give other quartiles for a small sample. |
+| Values used | The same as for the median beside it: accepted attempts that record the figure |
+| Smallest sample | Percentiles from 10 values, the range from two. n is always shown. |
+| Component summary | Unknown. The sample size alone was recorded. |
+| Rounding | One decimal, on display only |
+
+The spread does not enter the verdict, and no significance test is run. A wide or overlapping
+spread is a reason to read the change of the medians with care.
 
 **Productivity and quality are assessed separately.**
 
@@ -173,7 +219,31 @@ reviewed them, and every output prints that state.
 
 ## 7. Health score and expansion
 
-Unchanged by this work. The health score (`lib/health.ts`) summarises licence use, trend
-and reviewed completion. Expansion readiness (`lib/engagement/expansion.ts`) is decided
-from six evidence criteria and never from the health score. Product-change evidence is
-shown in the customer review and is not a seventh criterion.
+The health score (`lib/health.ts`) summarises licence use, trend and reviewed output.
+Expansion readiness (`lib/engagement/expansion.ts`) is decided from six evidence criteria and
+never from the health score. Product-change evidence is shown in the customer review and is
+not a seventh criterion.
+
+### Formula versions
+
+`HEALTH_FORMULA_VERSION` names the weights and penalties in `data/health-config.json`, the
+band floors and the arithmetic of `computeHealth`. The version is printed with the score on
+`/` and the account pages, in "How this score is built" and in the portfolio CSV. Scores are
+comparable only within one version. `lib/health-version.test.ts` fails when a weight, a
+penalty, a band floor or the arithmetic changes without a new version and a new row here.
+
+| Version | Since | Weights | Penalty per high / medium / low blocker | Lowest score for needs attention / steady / healthy | Change |
+| --- | --- | --- | --- | --- | --- |
+| 1 (no identifier was printed) | 2026-07-03 | licence use 0.50, trend 0.30, feedback routed to Product 0.20 | 12 / 6 / 2, at most 40 | 40 / 60 / 80 | First published formula |
+| `legal-ai-adoption.health-score.v2` | 2026-10-07 | licence use 0.45, trend 0.25, reviewed output 0.30 | 12 / 6 / 2, at most 40 | 40 / 60 / 80 | Feedback routed to Product is no longer an input. Reviewed output (verified drafts divided by drafts) replaces it. When it was not captured it is left out and the other weights are rescaled to 100. |
+
+The stored score of the last QBR carries no version. The bundled fixtures state it under the
+current formula ([data/README.md](../data/README.md)). In any other data a change since the
+last QBR may come from the account or from the formula.
+
+An account that a viewer creates in the tracker has no score from an earlier QBR. The page
+then says "Last QBR score Unknown" and shows no change.
+
+**Zero seats.** For an account without seats the formula counts licence use as 0 and keeps the
+full weight. Everywhere else a rate with a zero denominator reads Unknown. The exception is
+part of version 2 and stays until a later version changes it.

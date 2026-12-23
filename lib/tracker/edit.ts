@@ -60,6 +60,10 @@ export function withUsage(
   });
 }
 
+/**
+ * An account from the form. The form asks for totals, so everything else is not captured: no
+ * practice group, no persona row and no score from an earlier QBR.
+ */
 export function newAccount(input: {
   id: string;
   name: string;
@@ -68,7 +72,6 @@ export function newAccount(input: {
   activeUsers: number;
   renewalDate: string;
 }): Account {
-  const adoption = input.seats > 0 ? Math.min(1, input.activeUsers / input.seats) : 0;
   return accountSchema.parse({
     id: input.id,
     name: input.name,
@@ -76,19 +79,27 @@ export function newAccount(input: {
     seats: input.seats,
     activeUsers: input.activeUsers,
     weeklyActiveUsers: [input.activeUsers, input.activeUsers],
-    practiceGroups: [
-      {
-        name: "Corporate",
-        seats: input.seats,
-        activeUsers: input.activeUsers,
-        weeklyActiveUsers: [input.activeUsers, input.activeUsers],
-        queriesPerWeek: 0,
-      },
-    ],
-    personas: [{ role: "Associate", count: input.seats, adoptionRate: adoption }],
+    practiceGroups: [],
+    personas: [],
     renewalDate: input.renewalDate,
-    previousHealthScore: 0,
+    previousHealthScore: null,
   });
+}
+
+/** The ids of accounts created in the tracker; the bundled samples are acct-001 to acct-005. */
+const CREATED_ACCOUNT = /^acct-[0-9a-f]{8}-[0-9a-f]{4}-/;
+
+/**
+ * An account as stored. Rows created earlier hold a last QBR score of 0, and a practice group
+ * "Corporate" and a persona row worked out from the totals. The form never asked for any of
+ * them, so for a created account they are read as not captured. Otherwise its seats would
+ * count as Corporate seats on /benchmarks. A sample account states its figures and is
+ * returned unchanged.
+ */
+export function readStoredAccount(body: unknown): Account {
+  const account = accountSchema.parse(body);
+  if (!CREATED_ACCOUNT.test(account.id)) return account;
+  return { ...account, practiceGroups: [], personas: [], previousHealthScore: null };
 }
 
 export function accountType(raw: string): Account["type"] | null {

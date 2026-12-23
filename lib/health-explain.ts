@@ -34,11 +34,13 @@ export interface BandRow {
 }
 
 export interface HealthExplanation {
+  /** The published formula version, or null for a score from another configuration. */
+  formulaVersion: string | null;
   components: ComponentRow[];
   penalty: { points: number; cap: number; perBlocker: { high: number; medium: number; low: number } };
   rescaled: boolean;
   bands: BandRow[];
-  change: { previous: number; current: number; delta: number } | null;
+  change: ScoreChange | null;
   /** Points minus penalty before rounding, and how the shown score follows from it. */
   total: { unrounded: number; limited: "floor" | "ceiling" | null; score: number };
   notes: string[];
@@ -72,10 +74,25 @@ const DEFINITIONS: Record<ExplainedComponent, { label: string; measures: string 
 
 export const CHANGE_NOTE =
   "Only the previous total is stored, not its breakdown, so this view does not say which component moved.";
+export const UNPUBLISHED_FORMULA_LABEL = "unpublished formula";
+
+/** "legal-ai-adoption.health-score.v2" → "formula v2", for the caption under a score. */
+export const formulaLabel = (version: string | null): string =>
+  version === null ? UNPUBLISHED_FORMULA_LABEL : `formula ${version.slice(version.lastIndexOf(".") + 1)}`;
 export const ROUNDING_NOTE =
   "Points are rounded for display, so they may not add up exactly to the score. The score is the unrounded total, kept between 0 and 100, rounded once.";
 export const EXPANSION_NOTE =
   "The score is a triage aid. It is not an input to expansion readiness and does not predict renewal.";
+
+export interface ScoreChange {
+  previous: number;
+  current: number;
+  delta: number;
+}
+
+/** The change since a stored score; null when none is stored, never a change from 0. */
+export const scoreChange = (current: number, previous: number | null | undefined): ScoreChange | null =>
+  previous === null || previous === undefined ? null : { previous, current, delta: current - previous };
 
 export function explainHealth(
   result: HealthResult,
@@ -122,6 +139,7 @@ export function explainHealth(
 
   const p = config.penalties;
   return {
+    formulaVersion: result.formulaVersion,
     components,
     penalty: {
       points: result.breakdown.penalty,
@@ -130,10 +148,7 @@ export function explainHealth(
     },
     rescaled,
     bands: HEALTH_BANDS,
-    change:
-      previousScore === undefined || previousScore === null
-        ? null
-        : { previous: previousScore, current: result.score, delta: result.score - previousScore },
+    change: scoreChange(result.score, previousScore),
     total: {
       unrounded,
       limited: unrounded < 0 ? "floor" : unrounded > 100 ? "ceiling" : null,

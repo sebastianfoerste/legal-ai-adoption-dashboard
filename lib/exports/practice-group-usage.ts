@@ -1,5 +1,6 @@
-import { RECORDED_LAG_DAYS } from "../count-windows";
+import { RECORDED_LAG_DAYS, WINDOW_NOT_CAPTURED } from "../count-windows";
 import type { Account } from "../schema";
+import { utilisation } from "../seat-use";
 
 /**
  * Per-practice-group usage for one account, as CSV (docs/product-feedback-notes.md, item 3).
@@ -26,9 +27,11 @@ export const csvCell = (value: string | number | null | undefined): string => {
 
 const FORMULA_START = /^[=+\-@\t\r\n]/;
 
-/** The window, in weeks, that the export and the link to it both state. */
-export const usageWindowWeeks = (account: Account): number =>
-  Math.max(0, ...account.practiceGroups.map((g) => g.weeklyActiveUsers.length));
+/** The window, in weeks, that the export and the link to it both state; null without a series. */
+export const usageWindowWeeks = (account: Account): number | null =>
+  account.practiceGroups.length === 0
+    ? null
+    : Math.max(...account.practiceGroups.map((g) => g.weeklyActiveUsers.length));
 
 /**
  * The last count of every series is the week ending on the as-of date, so a shorter series
@@ -42,15 +45,16 @@ export function alignToLatest(series: number[], weeks: number): (number | null)[
 export interface UsageExport {
   filename: string;
   csv: string;
-  weeks: number;
+  weeks: number | null;
   window: string;
 }
 
 export function practiceGroupUsageCsv(account: Account, asOf: string): UsageExport {
   const weeks = usageWindowWeeks(account);
-  const window = `${weeks} weeks ending ${asOf} (oldest first)`;
-  const weekHeaders = Array.from({ length: weeks }, (_, i) =>
-    `weekly_active_users_week_${i + 1}${i === 0 ? "_oldest" : i === weeks - 1 ? "_latest" : ""}`,
+  const window = weeks === null ? WINDOW_NOT_CAPTURED : `${weeks} weeks ending ${asOf} (oldest first)`;
+  const columns = weeks ?? 0;
+  const weekHeaders = Array.from({ length: columns }, (_, i) =>
+    `weekly_active_users_week_${i + 1}${i === 0 ? "_oldest" : i === columns - 1 ? "_latest" : ""}`,
   );
   const header = [
     "data_class",
@@ -74,9 +78,9 @@ export function practiceGroupUsageCsv(account: Account, asOf: string): UsageExpo
     g.seats,
     g.activeUsers,
     // No seats means no rate: an empty cell, not 0.
-    g.seats > 0 ? (g.activeUsers / g.seats).toFixed(4) : null,
+    utilisation(g.activeUsers, g.seats)?.toFixed(4),
     g.queriesPerWeek,
-    ...alignToLatest(g.weeklyActiveUsers, weeks),
+    ...alignToLatest(g.weeklyActiveUsers, columns),
     `week ending ${asOf}`,
     // No capture or refresh delay is recorded: an empty cell, never 0.
     RECORDED_LAG_DAYS,

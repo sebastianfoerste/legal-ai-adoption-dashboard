@@ -1,11 +1,12 @@
 import type { PracticeGroupUsageSummary, ReviewGate } from "./adoption-cockpit";
+import { NO_ATTRIBUTION, type Attribution } from "./attribution";
 import { SMALL_COHORT_THRESHOLD } from "./engagement/adoption-trend";
 
 export type CohortBand = "leading" | "mid" | "lagging";
 export type PracticeGroupTrend = { practiceGroup: string; weeklyActiveUsers: number[] };
-/** `band` is null when too few groups are measured for a median to compare against. */
+/** `band` is null when the row cannot be compared with the medians; `unbandedReasons` then says why and is empty otherwise. */
 /** `verifiedShare` and `trendDelta` are null when not captured (no outputs, no weekly series): Unknown, never 0. A row with an unknown share is not banded. */
-export type PracticeGroupBenchmarkRow = { practiceGroup: string; workflowRuns: number; activeUsers: number; verifiedShare: number | null; trendDelta: number | null; band: CohortBand | null; insights: string[] };
+export type PracticeGroupBenchmarkRow = { practiceGroup: string; workflowRuns: number; activeUsers: number; verifiedShare: number | null; trendDelta: number | null; band: CohortBand | null; unbandedReasons: string[]; attribution: Attribution; insights: string[] };
 export type PracticeGroupBenchmarkReport = {
   schema: "legal-ai-adoption.practice-benchmark.v1";
   /** null when no measured group has the value. */
@@ -28,7 +29,7 @@ export type SuppressedGroup = { practiceGroup: string; reason: string };
 export const SUPPRESSION_NOTE = `Groups with fewer than ${SMALL_COHORT_THRESHOLD} active users are named but not measured, and are left out of the medians.`;
 /** Below this many measured groups, a group is compared with little more than itself. */
 export const MIN_BANDED_GROUPS = 3;
-export const UNBANDED_NOTE = `Not banded: fewer than ${MIN_BANDED_GROUPS} groups are measured, too few for a median to compare against.`;
+export const UNBANDED_NOTE = `Fewer than ${MIN_BANDED_GROUPS} groups are measured, too few for a median to compare against.`;
 
 export const isSuppressed = (row: Pick<PracticeGroupUsageSummary, "activeUsers">): boolean =>
   row.activeUsers < SMALL_COHORT_THRESHOLD;
@@ -47,9 +48,15 @@ function verifiedShareOf(row: PracticeGroupUsageSummary): number | null {
 const known = (values: (number | null)[]): number[] => values.filter((v): v is number => v !== null);
 const atLeast = (value: number | null, floor: number | null): boolean | null =>
   value === null || floor === null ? null : value >= floor;
+const NO_OUTPUTS_NOTE = "The verified share is Unknown, because no outputs are recorded.";
 const BAND_ORDER: Record<CohortBand, number> = { leading: 0, mid: 1, lagging: 2 };
 
-export function buildPracticeGroupBenchmark(input: { usage: PracticeGroupUsageSummary[]; trends: PracticeGroupTrend[] }): PracticeGroupBenchmarkReport {
+/**
+ * `attribution` is the coverage per practice group (lib/attribution.ts). A group that is not
+ * interpretable gets no band and stays in the medians. One that is missing here is Unknown, so
+ * it is not interpretable either.
+ */
+export function buildPracticeGroupBenchmark(input: { usage: PracticeGroupUsageSummary[]; trends: PracticeGroupTrend[]; attribution: Record<string, Attribution> }): PracticeGroupBenchmarkReport {
   const shown = input.usage.filter(row => !isSuppressed(row));
   const suppressed = input.usage
     .filter(isSuppressed)
@@ -74,9 +81,15 @@ export function buildPracticeGroupBenchmark(input: { usage: PracticeGroupUsageSu
       atLeast(verifiedShare, internalMedian.verifiedShare),
     ];
     const aboveMedian = checks.filter(Boolean).length;
+    const attribution = input.attribution[row.practiceGroup] ?? NO_ATTRIBUTION;
     // An unknown comparison could go either way, so the row is not banded rather than guessed.
+    const unbandedReasons = [
+      ...(shown.length < MIN_BANDED_GROUPS ? [UNBANDED_NOTE] : []),
+      ...(verifiedShare === null ? [NO_OUTPUTS_NOTE] : []),
+      ...attribution.reasons,
+    ];
     const band: CohortBand | null =
-      shown.length < MIN_BANDED_GROUPS || checks.includes(null)
+      unbandedReasons.length > 0
         ? null
         : aboveMedian === 3 ? "leading" : aboveMedian === 0 ? "lagging" : "mid";
     const trendDelta = trendByGroup.get(row.practiceGroup) ?? null;
@@ -86,9 +99,9 @@ export function buildPracticeGroupBenchmark(input: { usage: PracticeGroupUsageSu
     if (compared && belowVerified) insights.push("Verification rate below internal peer median, schedule a verification clinic before expanding access.");
     if (compared && checks[0] === true && belowVerified) insights.push("High volume with below-median verification, review outputs before treating volume as value.");
     if (trendDelta !== null && trendDelta < 0) insights.push("Weekly active use is declining, pair with an open re-engagement action from the blockers register.");
-    return { practiceGroup: row.practiceGroup, workflowRuns: row.workflowRuns, activeUsers: row.activeUsers, verifiedShare, trendDelta, band, insights };
+    return { practiceGroup: row.practiceGroup, workflowRuns: row.workflowRuns, activeUsers: row.activeUsers, verifiedShare, trendDelta, band, unbandedReasons, attribution, insights };
   });
-  const bandRank = (band: CohortBand | null) => (band === null ? 0 : BAND_ORDER[band]);
+  const bandRank = (band: CohortBand | null) => (band === null ? 3 : BAND_ORDER[band]);
   rows.sort((a, b) => bandRank(a.band) - bandRank(b.band) || b.workflowRuns - a.workflowRuns);
   return {
     schema: "legal-ai-adoption.practice-benchmark.v1", internalMedian, rows, suppressed,

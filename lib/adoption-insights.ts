@@ -90,7 +90,7 @@ export function answerAdoptionInsightsQuestion(
         : "No capability is currently marked as a pilot.",
       pilots.map((pilot) => ({
         metric: pilot.release,
-        value: `${pilot.eligibleUsers} eligible users`,
+        value: `${pilot.eligibleUsers ?? "Unknown"} eligible users`,
         sourceRef: "data/workflows.json",
       })),
     );
@@ -134,7 +134,7 @@ export function recommendCapabilities(report: AdoptionCockpitReport): Capability
     if (release.status === "enabled") continue;
     recommendations.push({
       capability: release.release,
-      audience: `${release.eligibleUsers} eligible synthetic users`,
+      audience: `${release.eligibleUsers ?? "Unknown"} eligible synthetic users`,
       reason: release.recommendedAction,
       evidence: [release.gate, `Status: ${release.status}`],
       action: release.status === "pilot" ? "Evaluate pilot evidence and define the next reviewed cohort." : "Define a small reviewed pilot cohort.",

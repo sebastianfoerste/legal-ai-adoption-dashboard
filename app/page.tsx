@@ -11,8 +11,10 @@ import { accountHealth } from "@/lib/aggregate";
 import { portfolioSummary } from "@/lib/portfolio";
 import { computeHealth } from "@/lib/health";
 import { recommendAction } from "@/lib/actions";
-import { adoptionCockpitReport } from "@/lib/adoption-cockpit";
+import { adoptionCockpitReport, formatRate } from "@/lib/adoption-cockpit";
+import { utilisation } from "@/lib/seat-use";
 import { HealthBadge } from "@/components/HealthBadge";
+import { ScoreChange } from "@/components/ScoreChange";
 import { TrendBar } from "@/components/TrendBar";
 import { PageHeader } from "@/components/PageHeader";
 import { Card } from "@/components/Card";
@@ -27,8 +29,6 @@ import { getEngagement } from "@/lib/engagement/data";
 import { accountExpansion } from "@/lib/engagement/expansion";
 import { accountRenewalAid, reviewPriorityLabel } from "@/lib/engagement/renewal";
 import { withViewerPortfolio } from "@/lib/tracker/page-session";
-
-const pct = (n: number) => `${Math.round(n * 100)}%`;
 
 const prompts: { q: string; a: string }[] = [
   { q: "What workflow does this improve?", a: "Post-sales adoption of legal AI across a firm or in-house team." },
@@ -313,7 +313,7 @@ async function renderAccountHealth({
                           {surface.status.replace("_", " ")}
                         </span>
                       </td>
-                      <td className="px-3 py-3 font-mono text-gray-700">{surface.usageSignal}</td>
+                      <td className="px-3 py-3 font-mono text-gray-700">{surface.usageSignal ?? "Unknown"}</td>
                       <td className="px-3 py-3 text-gray-600">{surface.reviewGate}</td>
                     </tr>
                   ))}
@@ -379,7 +379,7 @@ async function renderAccountHealth({
                         {release.status.replace("_", " ")}
                       </span>
                     </td>
-                    <td className="px-3 py-3 font-mono text-gray-700">{release.eligibleUsers}</td>
+                    <td className="px-3 py-3 font-mono text-gray-700">{release.eligibleUsers ?? "Unknown"}</td>
                     <td className="px-3 py-3 text-gray-600">{release.recommendedAction}</td>
                   </tr>
                 ))}
@@ -590,15 +590,6 @@ async function renderAccountHealth({
           </Card>
         ) : (
           processedAccounts.map(({ account, health, renewalStatus, action, expansion, renewal }) => {
-            const utilization = account.seats > 0 ? account.activeUsers / account.seats : 0;
-            const delta = health.score - account.previousHealthScore;
-            const deltaClass = delta > 0 
-              ? "bg-emerald-50 text-emerald-700 border-emerald-100" 
-              : delta < 0 
-              ? "bg-red-50 text-red-700 border-red-100" 
-              : "bg-gray-50 text-gray-600 border-gray-100";
-            const deltaText = delta > 0 ? `+${delta} (QBR ↗)` : delta < 0 ? `${delta} (QBR ↘)` : "Stable (QBR)";
-
             return (
               <Card key={account.id}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -608,16 +599,14 @@ async function renderAccountHealth({
                     </h2>
                     <p className="text-sm text-gray-500">
                       {account.type === "law_firm" ? "Law firm" : "In-house team"} ·{" "}
-                      {account.activeUsers}/{account.seats} seats active ({pct(utilization)})
+                      {account.activeUsers}/{account.seats} seats active ({formatRate(utilisation(account.activeUsers, account.seats))})
                     </p>
                     <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
                       <span className="text-gray-500">Renewal: {renewalStatus.formattedDate}</span>
                       <span className={`font-medium ${renewalStatus.daysLeft <= 90 ? "text-amber-700 font-semibold" : "text-gray-500"}`}>
                         ({renewalStatus.daysLeft > 0 ? `in ${renewalStatus.daysLeft} days` : `expired ${Math.abs(renewalStatus.daysLeft)} days ago`})
                       </span>
-                      <span className={`inline-flex items-center rounded border px-1.5 py-0.5 text-xs font-semibold ${deltaClass}`}>
-                        {deltaText}
-                      </span>
+                      <ScoreChange score={health.score} previous={account.previousHealthScore} />
                       {renewal && renewal.reviewPriority !== "routine" && (
                         <span
                           className="inline-flex items-center rounded bg-amber-50 px-1.5 py-0.5 text-xs font-bold tracking-wider text-amber-800 uppercase"
@@ -650,6 +639,11 @@ async function renderAccountHealth({
 
                 <div className="mt-6">
                   <h3 className="text-label font-medium text-gray-900">Practice groups</h3>
+                  {account.practiceGroups.length === 0 && (
+                    <p className="mt-2 text-sm italic text-muted">
+                      Unknown: practice groups are not captured for this account.
+                    </p>
+                  )}
                   <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {account.practiceGroups.map((g) => {
                       const groupHealth = computeHealth({
@@ -665,7 +659,7 @@ async function renderAccountHealth({
                             <HealthBadge health={groupHealth} />
                           </div>
                           <p className="mt-1 text-xs text-gray-500">
-                            {g.activeUsers}/{g.seats} active · {g.queriesPerWeek} queries/wk
+                            {g.activeUsers}/{g.seats} active · {g.queriesPerWeek ?? "Unknown"} queries/wk
                           </p>
                         </div>
                       );
@@ -680,26 +674,34 @@ async function renderAccountHealth({
 
                 <div className="mt-6">
                   <h3 className="text-label font-medium text-gray-900">Persona adoption</h3>
-                  <table className="mt-2 w-full text-sm">
-                    <caption className="sr-only">Persona adoption for {account.name}</caption>
-                    <thead>
-                      <tr className="text-left text-xs uppercase tracking-wide text-muted">
-                        <th className="py-1 font-medium">Role</th>
-                        <th className="py-1 font-medium">Seats</th>
-                        <th className="py-1 font-medium">Adoption</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {account.personas.map((p) => (
-                        <tr key={p.role} className="border-t border-gray-100">
-                          <td className="py-1.5">{p.role}</td>
-                          <td className="py-1.5 text-gray-600">{p.count}</td>
-                          <td className="py-1.5 text-gray-600">{pct(p.adoptionRate)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  <CountWindows panel="personaAdoption" asOf={asOf} weeks={null} />
+                  {account.personas.length === 0 ? (
+                    <p className="mt-2 text-sm italic text-muted">
+                      Unknown: persona adoption is not captured for this account.
+                    </p>
+                  ) : (
+                    <>
+                      <table className="mt-2 w-full text-sm">
+                        <caption className="sr-only">Persona adoption for {account.name}</caption>
+                        <thead>
+                          <tr className="text-left text-xs uppercase tracking-wide text-muted">
+                            <th className="py-1 font-medium">Role</th>
+                            <th className="py-1 font-medium">Seats</th>
+                            <th className="py-1 font-medium">Adoption</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {account.personas.map((p) => (
+                            <tr key={p.role} className="border-t border-gray-100">
+                              <td className="py-1.5">{p.role}</td>
+                              <td className="py-1.5 text-gray-600">{p.count}</td>
+                              <td className="py-1.5 text-gray-600">{formatRate(p.adoptionRate)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                      <CountWindows panel="personaAdoption" asOf={asOf} weeks={null} />
+                    </>
+                  )}
                 </div>
 
                 <div className="mt-6 border-t border-gray-100 pt-6">

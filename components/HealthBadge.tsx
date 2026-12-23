@@ -1,4 +1,5 @@
 import type { HealthBreakdown, HealthResult } from "@/lib/health";
+import { formulaLabel } from "@/lib/health-explain";
 
 const bandStyles: Record<HealthResult["band"], string> = {
   at_risk: "bg-red-100 text-red-800 ring-red-300",
@@ -34,7 +35,11 @@ export function HealthBadge({
       >
         {bandLabel[health.band]} · {health.score}
       </span>
-      {breakdown && <span className="text-xs text-muted">{caption(breakdown)}</span>}
+      {breakdown && (
+        <span className="text-xs text-muted">
+          {caption(breakdown)} · {formulaLabel(health.formulaVersion)}
+        </span>
+      )}
     </div>
   );
 }

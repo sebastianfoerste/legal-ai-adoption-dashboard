@@ -124,6 +124,20 @@ describe("denominators", () => {
     expect(summarizePhase(phaseOf([])).acceptanceRate).toBeNull();
   });
 
+  it("calls active minutes per accepted result a lower bound while an attempt has no complete time record", () => {
+    const partly = { ...musterstadt(), followUp: withTasks(musterstadt().followUp, (tasks) =>
+      tasks.map((t, i) => (i === 0 ? { ...t, activeMinutes: { ...t.activeMinutes, correction: null } } : t))) };
+    expect(assessValue(partly).caveats.join(" ")).toContain(
+      "active minutes are complete for 30 of 31 attempts, so active minutes per accepted result is a lower bound.",
+    );
+    expect(assessValue(musterstadt()).caveats.join(" ")).not.toContain("lower bound");
+  });
+
+  it("has no minutes per accepted result when no attempt records a minute", () => {
+    const untimed = summarizePhase(phaseOf([task("a", [1, 1, 1], { activeMinutes: { producing: null, humanReview: null, correction: null } })]));
+    expect(untimed).toMatchObject({ accepted: 1, attemptsTimed: 0, activeMinutesPerAcceptedResult: null });
+  });
+
   it("separates waiting from active effort", () => {
     const summary = summarizePhase(musterstadt().baseline);
     expect(summary.elapsedKnown).toBe(9);

@@ -1,6 +1,7 @@
 import type { PhaseSummary, ValueAssessment } from "@/lib/engagement/value";
 import { MIN_SAMPLE } from "@/lib/engagement/value";
 import { Pill, type Tone } from "./Pill";
+import { SpreadNote } from "./SpreadNote";
 
 const verdictTone: Record<ValueAssessment["verdict"], Tone> = {
   demonstrated: "good",
@@ -59,12 +60,24 @@ function PhaseColumn({ phase }: { phase: PhaseSummary | null }) {
           </span>
         )}
       </td>
-      <td className="px-3 py-2 text-gray-700">{minutes(phase.componentMedians.producing)}</td>
-      <td className="px-3 py-2 text-gray-700">{minutes(phase.componentMedians.humanReview)}</td>
-      <td className="px-3 py-2 text-gray-700">{minutes(phase.componentMedians.correction)}</td>
+      <td className="px-3 py-2 text-gray-700">
+        {minutes(phase.componentMedians.producing)}
+        <SpreadNote spread={phase.spread.producing} />
+      </td>
+      <td className="px-3 py-2 text-gray-700">
+        {minutes(phase.componentMedians.humanReview)}
+        <SpreadNote spread={phase.spread.humanReview} />
+      </td>
+      <td className="px-3 py-2 text-gray-700">
+        {minutes(phase.componentMedians.correction)}
+        <SpreadNote spread={phase.spread.correction} />
+      </td>
       <td className="px-3 py-2 font-semibold text-gray-900">
         {phase.basis === "task_observations" ? (
-          minutes(phase.medianActiveMinutes)
+          <>
+            {minutes(phase.medianActiveMinutes)}
+            <SpreadNote spread={phase.spread.active} detail="full" />
+          </>
         ) : (
           <>
             <span className="italic font-normal text-muted">Unknown</span>
@@ -78,6 +91,7 @@ function PhaseColumn({ phase }: { phase: PhaseSummary | null }) {
       </td>
       <td className="px-3 py-2 text-gray-700">
         {minutes(phase.medianElapsedMinutes)}
+        <SpreadNote spread={phase.spread.elapsed} />
         {phase.medianElapsedMinutes !== null && phase.elapsedKnown < phase.accepted && (
           <span className="block text-xs text-gray-500">
             {phase.elapsedKnown} of {phase.accepted} recorded
@@ -180,7 +194,9 @@ export function ValuePanel({ value, headingLevel = 4 }: { value: ValueAssessment
       <p className="border-t border-gray-100 px-3 py-2 text-xs text-gray-500">
         Medians over accepted results. The component columns are medians of each step on its
         own; &quot;active time per accepted result&quot; is the median of each task&apos;s own total, so the
-        three component medians need not add up to it. {measurement.measurementMethod}
+        three component medians need not add up to it. n is the number of values behind a median;
+        percentiles are shown from {MIN_SAMPLE} values. No significance test is run, and the
+        spread does not enter the verdict. {measurement.measurementMethod}
       </p>
 
       <div className="grid gap-0 border-t border-gray-100 md:grid-cols-2">

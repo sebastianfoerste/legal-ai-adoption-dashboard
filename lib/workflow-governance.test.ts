@@ -23,9 +23,15 @@ describe("workflow telemetry and governance", () => {
     expect(() => parseWorkflowEvents([{ schema: "legal-workflow.event.v1", id: "bad", appId: "app", featureId: "feature", eventType: "approved", status: "approved", occurredAt: "2026-07-13T00:00:00Z", synthetic: true, documentText: "secret" }])).toThrow();
     expect(() => parseWorkflowEvents([{ schema: "legal-workflow.event.v1", id: "bad", appId: "app", featureId: "feature", eventType: "approved", status: "approved", occurredAt: "2026-07-13T00:00:00Z", synthetic: true, clientId: "client" }])).toThrow();
   });
-  it("returns finite zero metrics for an empty event set", () => {
+  it("returns Unknown rates and averages, and zero counts, for an empty event set", () => {
     const snapshot = workflowGovernanceSnapshot([]);
-    expect(snapshot.collaborationMetrics.reviewerCoveragePercent).toBe(0);
+    expect(snapshot.collaborationMetrics.reviewerCoveragePercent).toBeNull();
+    expect(snapshot.collaborationMetrics.reopenRatePercent).toBeNull();
+    expect(snapshot.collaborationMetrics.commentResolutionMinutes).toBeNull();
+    expect(snapshot.workflowAnalytics.completionRatePercent).toBeNull();
+    expect(snapshot.workflowAnalytics.timeSavedMinutes).toBeNull();
+    expect(snapshot.workflowAnalytics.events).toBe(0);
+    expect(snapshot.permissionGovernance.activeShares).toBe(0);
     expect(snapshot.workflowAnalytics.byProduct).toEqual({});
     expect(snapshot.workflowAnalytics.byPracticeGroup).toEqual({});
   });

@@ -28,6 +28,7 @@ describe("recommendAction", () => {
     band: "healthy",
     breakdown: { utilizationPts: 40, trendPts: 25, reviewedCompletionPts: 20, penalty: 0 },
     unknownComponents: [],
+    formulaVersion: null,
   };
 
   it("recommends citation clinic for trust_in_output blockers", () => {
@@ -85,6 +86,7 @@ describe("recommendAction", () => {
       band: "at_risk",
       breakdown: { utilizationPts: 15, trendPts: 10, reviewedCompletionPts: 10, penalty: 0 },
       unknownComponents: [],
+      formulaVersion: null,
     };
 
     const action = recommendAction(dummyAccount, [], lowHealth);
@@ -97,6 +99,7 @@ describe("recommendAction", () => {
     band: "healthy",
     breakdown: { utilizationPts: 45, trendPts: 25, reviewedCompletionPts: 20, penalty: 0 },
     unknownComponents: [],
+    formulaVersion: null,
   };
 
   it("proposes expansion only when the evidence model recommends it", () => {

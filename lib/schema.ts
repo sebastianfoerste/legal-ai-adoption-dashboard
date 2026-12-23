@@ -16,7 +16,8 @@ export const practiceGroupSchema = z.object({
   seats: z.number().int().positive(),
   activeUsers: z.number().int().nonnegative(),
   weeklyActiveUsers: z.array(z.number().int().nonnegative()).min(2),
-  queriesPerWeek: z.number().int().nonnegative(),
+  /** null when not captured: shown as Unknown, never 0. */
+  queriesPerWeek: z.number().int().nonnegative().nullable(),
 });
 export type PracticeGroup = z.infer<typeof practiceGroupSchema>;
 
@@ -30,7 +31,8 @@ export const accountSchema = z.object({
   practiceGroups: z.array(practiceGroupSchema),
   personas: z.array(personaSchema),
   renewalDate: z.string(),
-  previousHealthScore: z.number().int().min(0).max(100),
+  /** The score at the last QBR; null when none is recorded, so no change is shown. */
+  previousHealthScore: z.number().int().min(0).max(100).nullable(),
 });
 export type Account = z.infer<typeof accountSchema>;
 

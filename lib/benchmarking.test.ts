@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { SUPPRESSION_NOTE, buildPracticeGroupBenchmark, type PracticeGroupTrend } from "./benchmarking";
+import type { Attribution } from "./attribution";
+import { SUPPRESSION_NOTE, buildPracticeGroupBenchmark as buildBenchmark, type PracticeGroupTrend } from "./benchmarking";
 import { adoptionCockpitReport } from "./adoption-cockpit";
 import type { PracticeGroupUsageSummary } from "./adoption-cockpit";
 
 function usage(overrides: Partial<PracticeGroupUsageSummary> & { practiceGroup: string }): PracticeGroupUsageSummary {
   return { activeUsers: 10, dailyUsageAmongLicensedUsers: 0.4, workflowRuns: 100, reviewTables: 5, draftOutputs: 20, verifiedOutputs: 60, blockedOutputs: 20, ...overrides };
 }
+// These tests are about medians and bands, so every group is fully attributed. lib/attribution.test.ts covers the rest.
+const attributed: Attribution = { attributedSeats: 40, seats: 40, share: 1, interpretable: true, reasons: [] };
+const buildPracticeGroupBenchmark = (input: { usage: PracticeGroupUsageSummary[]; trends: PracticeGroupTrend[] }) =>
+  buildBenchmark({ ...input, attribution: Object.fromEntries(input.usage.map(row => [row.practiceGroup, attributed])) });
 const trends: PracticeGroupTrend[] = [{ practiceGroup: "Corporate", weeklyActiveUsers: [8, 9, 12] }, { practiceGroup: "Litigation", weeklyActiveUsers: [14, 11, 9] }];
 
 describe("practice group benchmarking", () => {
@@ -68,9 +73,10 @@ describe("practice group benchmarking", () => {
     expect(report.internalMedian.verifiedShare).toBe(0.6);
     expect(report.rows.find(row => row.practiceGroup === "Corporate")?.band).not.toBeNull();
   });
-  it("suppresses the synthetic Employment group, which has 8 active users", () => {
+  it("suppresses the synthetic Employment group, which has 5 active users", () => {
     const report = buildPracticeGroupBenchmark({ usage: adoptionCockpitReport().practiceGroupUsage, trends: [] });
     expect(report.suppressed.map(s => s.practiceGroup)).toEqual(["Employment"]);
+    expect(adoptionCockpitReport().practiceGroupUsage.find(row => row.practiceGroup === "Employment")?.activeUsers).toBe(5);
     expect(report.rows.every(row => row.activeUsers >= 10)).toBe(true);
   });
   it("handles empty input and zero denominators", () => {

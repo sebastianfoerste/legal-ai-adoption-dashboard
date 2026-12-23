@@ -11,6 +11,18 @@ export const COMPONENT_SUM_LABEL =
 
 type Components = { producing: number | null; humanReview: number | null; correction: number | null };
 
+/** How far the values behind a median lie apart. Unknown figures are `null`, never 0. */
+export interface Spread {
+  /** Values behind the median. */
+  n: number;
+  /** 25th and 75th percentile, from MIN_SAMPLE values. */
+  p25: number | null;
+  p75: number | null;
+  /** Smallest and largest value, from two values. */
+  min: number | null;
+  max: number | null;
+}
+
 export interface PhaseSummary {
   label: string;
   window: string;
@@ -34,7 +46,15 @@ export interface PhaseSummary {
   medianWaitingMinutes: number | null;
   medianElapsedMinutes: number | null;
   elapsedKnown: number;
-  /** All active minutes, failed attempts included, divided by accepted results. */
+  /** Attempts, failed ones included, with a complete time record. `null` for a component summary. */
+  attemptsTimed: number | null;
+  /** The spread behind each median above. For a component summary only `n` is recorded. */
+  spread: Record<"active" | "producing" | "humanReview" | "correction" | "elapsed", Spread>;
+  /**
+   * All recorded active minutes, failed attempts included, divided by accepted results.
+   * `null` when no attempt records a minute. A lower bound while `attemptsTimed` is below
+   * `attempts`, because an unrecorded step adds nothing to it.
+   */
   activeMinutesPerAcceptedResult: number | null;
   qualityFailures: number | null;
   qualityChecked: number;
@@ -86,6 +106,52 @@ export function median(values: number[]): number | null {
   return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
+/**
+ * Percentile by linear interpolation: the value at position (n − 1) × p of the sorted values,
+ * counted from 0. At p = 0.5 it is the median. Other methods give other quartiles for a small
+ * sample, so lib/engagement/dispersion.test.ts pins this one.
+ */
+export function percentile(values: number[], p: number): number | null {
+  if (!(p >= 0 && p <= 1)) throw new Error(`a percentile is asked for as a share from 0 to 1, got ${p}`);
+  if (values.length === 0) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const position = (sorted.length - 1) * p;
+  const below = sorted[Math.floor(position)];
+  const above = sorted[Math.ceil(position)];
+  return below + (above - below) * (position - Math.floor(position));
+}
+
+/** Quartiles need MIN_SAMPLE values, the sample size the medians are compared from. */
+export function spreadOf(values: number[]): Spread {
+  const quartile = (p: number) => (values.length < MIN_SAMPLE ? null : percentile(values, p));
+  const enough = values.length >= 2;
+  return {
+    n: values.length,
+    p25: quartile(0.25),
+    p75: quartile(0.75),
+    min: enough ? Math.min(...values) : null,
+    max: enough ? Math.max(...values) : null,
+  };
+}
+
+const minutesText = (value: number) => String(Number(value.toFixed(1)));
+
+/**
+ * The note beside a median: the 75th percentile and n. "full" adds the 25th percentile and the
+ * range, for the task totals the verdict compares.
+ */
+export function spreadText(spread: Spread, detail: "short" | "full" = "short"): string {
+  const { n, p25, p75, min, max } = spread;
+  if (n >= 2 && (min === null || max === null)) return `spread Unknown, n = ${n}`;
+  const range = detail === "full" && min !== null && max !== null ? [`range ${minutesText(min)} to ${minutesText(max)} min`] : [];
+  if (p25 === null || p75 === null) return [...range, `n = ${n}`, "too few for a percentile"].join(", ");
+  const percentiles =
+    detail === "full"
+      ? `25th to 75th percentile ${minutesText(p25)} to ${minutesText(p75)} min`
+      : `75th percentile ${minutesText(p75)} min`;
+  return [percentiles, ...range, `n = ${n}`].join(", ");
+}
+
 const known = (values: (number | null)[]): number[] =>
   values.filter((value): value is number => value !== null);
 
@@ -108,11 +174,12 @@ function summarizeTasks(
   const quality = accepted.filter((task) => task.qualityFailure !== null);
   const rework = accepted.filter((task) => task.reworked !== null);
   const elapsed = known(accepted.map((task) => task.elapsedMinutes));
+  const producing = known(accepted.map((task) => task.activeMinutes.producing));
+  const humanReview = known(accepted.map((task) => task.activeMinutes.humanReview));
+  const correction = known(accepted.map((task) => task.activeMinutes.correction));
   // Effort on failed attempts is still effort. Partly recorded tasks count what is recorded.
-  const allActive = tasks.reduce(
-    (sum, task) =>
-      sum + known([task.activeMinutes.producing, task.activeMinutes.humanReview, task.activeMinutes.correction]).reduce((a, b) => a + b, 0),
-    0,
+  const recordedMinutes = known(
+    tasks.flatMap(({ activeMinutes }) => [activeMinutes.producing, activeMinutes.humanReview, activeMinutes.correction]),
   );
   const qualityFailures = quality.filter((task) => task.qualityFailure).length;
   const reworkedResults = rework.filter((task) => task.reworked).length;
@@ -128,16 +195,26 @@ function summarizeTasks(
     smallSample: totals.length < MIN_SAMPLE,
     medianActiveMinutes: median(totals),
     componentMedians: {
-      producing: median(known(accepted.map((task) => task.activeMinutes.producing))),
-      humanReview: median(known(accepted.map((task) => task.activeMinutes.humanReview))),
-      correction: median(known(accepted.map((task) => task.activeMinutes.correction))),
+      producing: median(producing),
+      humanReview: median(humanReview),
+      correction: median(correction),
     },
     componentMedianSum: null,
     medianWaitingMinutes: median(known(accepted.map((task) => task.waitingMinutes))),
     medianElapsedMinutes: median(elapsed),
     elapsedKnown: elapsed.length,
+    attemptsTimed: tasks.filter((task) => taskActiveMinutes(task) !== null).length,
+    spread: {
+      active: spreadOf(totals),
+      producing: spreadOf(producing),
+      humanReview: spreadOf(humanReview),
+      correction: spreadOf(correction),
+      elapsed: spreadOf(elapsed),
+    },
     activeMinutesPerAcceptedResult:
-      accepted.length === 0 ? null : Math.round(allActive / accepted.length),
+      accepted.length === 0 || recordedMinutes.length === 0
+        ? null
+        : Math.round(recordedMinutes.reduce((sum, value) => sum + value, 0) / accepted.length),
     qualityFailures: quality.length === 0 ? null : qualityFailures,
     qualityChecked: quality.length,
     qualityFailureRate: share(qualityFailures, quality.length),
@@ -151,6 +228,14 @@ function summarizeComponents(
   phase: Extract<PhaseMeasurement, { basis: "component_summary" }>,
 ): Omit<PhaseSummary, "label" | "window"> {
   const { producing, humanReview, correction } = phase.medianMinutes;
+  // One median per step is all that was recorded: its sample size is known, its spread is not.
+  const sizeOnly = (value: number | null): Spread => ({
+    n: value === null ? 0 : phase.sampleSize,
+    p25: null,
+    p75: null,
+    min: null,
+    max: null,
+  });
   return {
     basis: "component_summary",
     attempts: null,
@@ -170,6 +255,14 @@ function summarizeComponents(
     medianWaitingMinutes: null,
     medianElapsedMinutes: null,
     elapsedKnown: 0,
+    attemptsTimed: null,
+    spread: {
+      active: sizeOnly(null),
+      producing: sizeOnly(producing),
+      humanReview: sizeOnly(humanReview),
+      correction: sizeOnly(correction),
+      elapsed: sizeOnly(null),
+    },
     activeMinutesPerAcceptedResult: null,
     qualityFailures: phase.qualityFailures,
     qualityChecked: phase.qualityFailures === null ? 0 : phase.sampleSize,
@@ -243,6 +336,16 @@ function phaseGaps(phase: PhaseSummary, missingEvidence: string[], caveats: stri
     if (untimed > 0) {
       caveats.push(
         `${phase.label}: ${untimed} of ${phase.accepted} accepted results have no complete time record and are left out of the median.`,
+      );
+    }
+    if (
+      phase.activeMinutesPerAcceptedResult !== null &&
+      phase.attempts !== null &&
+      phase.attemptsTimed !== null &&
+      phase.attemptsTimed < phase.attempts
+    ) {
+      caveats.push(
+        `${phase.label}: active minutes are complete for ${phase.attemptsTimed} of ${phase.attempts} attempts, so active minutes per accepted result is a lower bound.`,
       );
     }
     if (phase.medianActiveMinutes === null) {

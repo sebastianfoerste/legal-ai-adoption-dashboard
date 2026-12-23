@@ -17,7 +17,7 @@ describe("adoption cockpit report", () => {
     expect(report.practiceGroupUsage.length).toBeGreaterThan(0);
     expect(report.practiceGroupUsage[0].workflowRuns).toBeGreaterThan(0);
     expect(report.practiceGroupUsage.every((group) => group.activeUsers > 0)).toBe(true);
-    expect(report.practiceGroupUsage.every((group) => group.dailyUsageAmongLicensedUsers > 0)).toBe(true);
+    expect(report.practiceGroupUsage.every((group) => (group.dailyUsageAmongLicensedUsers ?? 0) > 0)).toBe(true);
     expect(report.releaseActions.some((release) => release.status === "pilot")).toBe(true);
     expect(report.releaseActions.every((release) => release.gate.includes("owner review"))).toBe(true);
     expect(report.releaseActions.every((release) => release.reviewGateControl.externalActionAllowed === false)).toBe(true);

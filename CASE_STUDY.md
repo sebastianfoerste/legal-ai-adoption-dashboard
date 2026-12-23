@@ -108,11 +108,12 @@ weights are rescaled. Expansion readiness is now a separate evidence model.
 
 ## Verification
 
-396 Vitest tests cover denominators, missing evidence, intervention states, health
+571 Vitest tests cover denominators, missing evidence, intervention states, health
 scoring, the value verdict, expansion decisions, manager ordering, the report, the
 charts' Unknown gaps, the health-score explanation, the usage export, the feedback
-themes, seat use, the window and lag of each count, small-group suppression on the
-benchmarks, the print rules, the type scale and the saved views. A
+themes, seat use, the window and lag of each count, missing input against a real zero, the
+spread behind each median, attribution coverage, small-group suppression on the benchmarks,
+the print rules, the type scale and the saved views. A
 mutation spot-check broke seven rules one at a time (for example, counting unknown
 evidence as met, or dividing repeat use by active users) and the suite failed each time.
 The rendered pages were inspected at 1280 and 375 pixels.
@@ -122,10 +123,11 @@ The rendered pages were inspected at 1280 and 375 pixels.
 - The data is invented to make the reasoning visible. The scenarios show that the model
   can tell these cases apart; they are no evidence about real accounts.
 - Thresholds are uncalibrated judgment calls: ten for a small cohort or sample, 50% of
-  eligible users over three periods for sustained use, 10% for a time improvement.
-- Medians are compared without dispersion or a significance test. A before-and-after
-  comparison cannot separate the intervention from concurrent changes, which the report
-  says but cannot repair.
+  eligible users over three periods for sustained use, 10% for a time improvement, 50% of
+  the seats for an interpretable practice-group comparison.
+- Medians are compared without a significance test. The spread behind them is shown and does
+  not enter the verdict. A before-and-after comparison cannot separate the intervention from
+  concurrent changes, which the report says but cannot repair.
 - Time to an acceptable result is the hardest input to collect in practice. Here it is
   typed into a JSON file. No collection method has been tested with real lawyers.
 - Capacity hours and the complexity points are planning assumptions.
