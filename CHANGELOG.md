@@ -19,8 +19,8 @@ From the October 2026 competitive research ([plan](docs/research/adaptation-plan
 - An attribution check on `/benchmarks` and the account pages: "Attributed: n of N seats", a
   comparison of workflow active users with seats, and "not interpretable" when a workflow has
   more users than its group has seats, when fewer than 50% of the seats are attributed, or
-  when the seats do not add up. Such a group gets no band. The medians are unchanged and both
-  thresholds are uncalibrated. `/benchmarks` now also says that its active users are added
+  when the seats do not add up. Such a group gets no band. The check does not change the
+  medians, and both thresholds are uncalibrated. `/benchmarks` now also says that its active users are added
   across workflows, so a person who uses several is counted once in each.
 - A test that calls every exported function under `lib/` that returns a figure with missing
   input and with a real zero, and fails on a new export until it is classified.
