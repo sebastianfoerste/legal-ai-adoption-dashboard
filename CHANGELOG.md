@@ -8,6 +8,8 @@ From the October 2026 competitive research ([plan](docs/research/adaptation-plan
 
 ### Added
 
+- `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` and [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md), which
+  states what sign-in depends on and how to run the dashboard yourself. Sign-in is unchanged.
 - The health score states its formula version (`legal-ai-adoption.health-score.v2`) on `/`, the
   account pages, in "How this score is built" and in the portfolio CSV, in the new column
   "Health Formula Version". The measurement dictionary lists the versions, and a test fails
