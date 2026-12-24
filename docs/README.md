@@ -16,6 +16,7 @@ Every guide in `docs/` and the main project files. The [README](../README.md) co
 - [docs/how-it-works.md](how-it-works.md): how the scores and recommendations work: adoption health, expansion readiness and the renewal decision aid
 - [docs/MEASUREMENT_DICTIONARY.md](MEASUREMENT_DICTIONARY.md): every measure with its definition, denominator and what counts as missing
 - [docs/customer-workflow.md](customer-workflow.md): how the dashboard is used across the life of an account, from onboarding to renewal
+- [docs/SELF_HOSTING.md](SELF_HOSTING.md): what sign-in depends on, and how to run and view the dashboard yourself
 - [docs/API.md](API.md): the report route and the TypeScript report contracts
 - [docs/COLLABORATION_PROGRAMME.md](COLLABORATION_PROGRAMME.md): the review-workspace programme and its synthetic telemetry contract
 - [docs/CONSOLIDATION.md](CONSOLIDATION.md): the boundaries between the dashboard, the workshop kit and the shared event contract
@@ -42,4 +43,5 @@ Every guide in `docs/` and the main project files. The [README](../README.md) co
 - [data/README.md](../data/README.md): the synthetic data statement and the engagement and evidence-loop data files
 - [product-feedback-loop/README.md](../product-feedback-loop/README.md): from synthetic interviews to a scored backlog and a customer memo
 - [workshop-kit/README.md](../workshop-kit/README.md): enablement materials for a legal-AI rollout, with [workshop-kit/CONTRIBUTING.md](../workshop-kit/CONTRIBUTING.md)
+- [CONTRIBUTING.md](../CONTRIBUTING.md) and the [code of conduct](../CODE_OF_CONDUCT.md): set-up, checks and what a pull request needs
 - [PRIVACY.md](../PRIVACY.md), [SECURITY.md](../SECURITY.md) and the [MIT licence](../LICENSE)

@@ -5,7 +5,7 @@
 A tracker for legal-AI adoption in a law firm or in-house team.
 It shows how a Customer Success Manager, Legal Engineer, or Innovation lead watches
 adoption, catches accounts before they stall, and turns friction into product
-feedback. Sign-in comes from Grok Bot. Signed-in edits are stored in the app database, starting from sample
+feedback. Sign-in depends on the host; a local copy uses a simulated viewer ([self-hosting](docs/SELF_HOSTING.md)). Signed-in edits are stored in the app database, starting from sample
 accounts labelled Account A onward.
 
 **Public-safety posture:** synthetic account data only, source provenance for dashboard inputs, review-gated legal outputs, and no legal advice.
