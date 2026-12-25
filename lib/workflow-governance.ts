@@ -55,6 +55,28 @@ export function workflowGovernanceSnapshot(events = parseWorkflowEvents(rawEvent
   };
 }
 
+export interface RecordedTimeSaved {
+  appId: string;
+  events: number;
+  /** Events that state a time saved, 0 minutes included. */
+  recorded: number;
+  /** Total of the stated values; null when no event states one. */
+  minutes: number | null;
+}
+
+/** The time saved that events state, per app, with how many events state it. By app id. */
+export function recordedTimeSaved(events = parseWorkflowEvents(rawEvents)): RecordedTimeSaved[] {
+  return [...new Set(events.map((event) => event.appId))].sort().map((appId) => {
+    const own = events.filter((event) => event.appId === appId);
+    return {
+      appId,
+      events: own.length,
+      recorded: own.filter((event) => event.timeSavedMs !== undefined).length,
+      minutes: inMinutes(totalOf(own.map((event) => event.timeSavedMs))),
+    };
+  });
+}
+
 function countBy(events: WorkflowEvent[], key: (event: WorkflowEvent) => string) {
   const counts = new Map<string, number>();
   for (const event of events) {

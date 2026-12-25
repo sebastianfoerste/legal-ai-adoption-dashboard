@@ -1,0 +1,11 @@
+event_id,timestamp,app,feature,action,status,duration_minutes,time_saved_minutes,reviewer_role,workflow_version,run_id,product,practice_group,resource_count,expires_at,guest_access,access_review_due_at,synthetic
+log-001,2026-07-06T08:00:00Z,contract-review,issues-list,workflow_started,running,,,,2,run-a-1,review-assistant,Corporate,,,,,true
+log-002,2026-07-06T10:20:00+02:00,contract-review,issues-list,review_started,review_required,20,,lawyer,2,run-a-1,review-assistant,Corporate,,,,,true
+log-003,2026-07-06T08:50:00Z,contract-review,issues-list,approved,approved,50,35,partner,2,run-a-1,review-assistant,Corporate,,,,,true
+log-004,2026-07-07T09:00:00Z,contract-review,issues-list,workflow_started,running,,,,2,run-a-2,review-assistant,Finance,,,,,true
+log-005,2026-07-07T10:15:00Z,contract-review,issues-list,approved,approved,75,0,associate,2,run-a-2,review-assistant,Finance,,,,,true
+log-006,2026-07-08T09:30:00Z,research-memo,source-check,source_verified,verified,,unknown,psl,,run-b-1,research-assistant,Litigation,,,,,true
+log-007,2026-07-08T11:00:00Z,research-memo,draft-memo,workflow_blocked,blocked,,n/a,,1,run-b-1,research-assistant,Litigation,,,,,true
+log-008,2026-07-09T07:45:00Z,research-memo,comments,comment_resolved,,12.5,,specialist,,,research-assistant,,,,,,true
+log-009,2026-07-10T12:00:00Z,review-portal,share,share_created,active,,,,,,,,4,2026-08-10T12:00:00Z,true,2026-07-24T12:00:00Z,true
+log-010,2026-07-13T12:00:00Z,review-portal,share,share_revoked,revoked,,,,,,,,0,,false,,true

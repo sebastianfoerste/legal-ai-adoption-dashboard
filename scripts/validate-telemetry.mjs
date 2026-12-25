@@ -1,5 +1,7 @@
+// Checks the committed events, or the file given as an argument: pnpm telemetry:validate <events.json>
 import { readFileSync } from "node:fs";
-const events = JSON.parse(readFileSync(new URL("../data/legal-workflow-events.json", import.meta.url), "utf8"));
+const source = process.argv[2] ?? new URL("../data/legal-workflow-events.json", import.meta.url);
+const events = JSON.parse(readFileSync(source, "utf8"));
 const contract = JSON.parse(readFileSync(new URL("../packages/legal-workflow-contract/schema/legal-workflow.event.v1.schema.json", import.meta.url), "utf8"));
 const allowed = new Set(Object.keys(contract.items.properties));
 if (!Array.isArray(events) || events.length === 0) throw new Error("Telemetry bundle must be a non-empty array.");

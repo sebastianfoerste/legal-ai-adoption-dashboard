@@ -3,12 +3,12 @@ import { MIN_SAMPLE } from "@/lib/engagement/value";
 import { Pill, type Tone } from "./Pill";
 import { SpreadNote } from "./SpreadNote";
 
-const verdictTone: Record<ValueAssessment["verdict"], Tone> = {
+export const verdictTone: Record<ValueAssessment["verdict"], Tone> = {
   demonstrated: "good",
   not_demonstrated: "bad",
   unknown: "neutral",
 };
-const verdictText: Record<ValueAssessment["verdict"], string> = {
+export const verdictText: Record<ValueAssessment["verdict"], string> = {
   demonstrated: "Improvement observed",
   not_demonstrated: "No improvement observed",
   unknown: "Unknown: evidence incomplete",

@@ -4,13 +4,21 @@ The dashboard is a local synthetic Next.js app. It does not expose an external
 HTTP API. Public contracts are TypeScript report objects used by the server
 components.
 
+## Viewer and records
+
+Accounts, blockers and feedback come from the records of the viewer who makes the request; all
+other data is bundled JSON. The first request of a viewer copies the synthetic sample rows to
+that viewer. A signed-out request has no accounts, so `/accounts.csv` holds the header row only
+and the routes for one account return 404. `POST /tracker/update`, behind the forms on
+`/tracker`, is the only route that saves edits; it returns 401 to a signed-out request. Who
+counts as the viewer is described in [self-hosting and sign-in](SELF_HOSTING.md).
+
 ## Report route
 
 `GET /insights/report` returns the portfolio report as a Markdown download.
 `GET /insights/report?account=<id>` returns that account's customer review as
 `synthetic-customer-review-<id>.md`, or 404 for an unknown account. Both documents
-open and close with a synthetic notice. The route reads bundled JSON and has no
-side effects.
+open and close with a synthetic notice. The route changes no record.
 
 ## Usage export route
 
@@ -32,8 +40,7 @@ recorded) and `review_status` (a draft for account-owner review).
   invalid value is ignored, as on the pages (`resolveAsOf`).
 
 The builder is `practiceGroupUsageCsv` in `lib/exports/practice-group-usage.ts`. The route
-reads bundled JSON and has no side effects. It is a download, like the report route, not
-an API.
+changes no record. It is a download, like the report route, not an API.
 
 ## Portfolio export route
 
@@ -52,7 +59,7 @@ Both CSV routes end lines with CRLF (RFC 4180) and neutralise cells a spreadshee
 as a formula: a string that starts with `=`, `+`, `-`, `@`, tab, CR or LF is prefixed with a
 single quote inside a quoted field (`csvCell` in `lib/exports/practice-group-usage.ts`);
 numbers pass through unchanged. The builder is `portfolioCsv` in `lib/exports/portfolio.ts`.
-The route reads bundled JSON, has no side effects and is a download, not an API.
+The route changes no record and is a download, not an API.
 
 ## Backlog route
 

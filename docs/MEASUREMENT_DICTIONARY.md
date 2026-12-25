@@ -147,6 +147,31 @@ difference, not a cause. Concurrent changes are listed next to every result.
 and volume assumptions: saved minutes ÷ 60 × yearly results × hourly cost. It is labelled
 an illustration and prints its formula and assumptions.
 
+### Cost per outcome and time saved (`lib/engagement/value-metrics.ts`, `/value`)
+
+An outcome is an accepted result. Both measures come from the attempts above; nothing new is
+recorded for them.
+
+| Measure | Definition | Unknown when |
+| --- | --- | --- |
+| Cost per outcome | Active minutes per accepted result ÷ 60 × the cost rate the reader enters, to the cent. Failed attempts are included, as in the measure it starts from, which is rounded to whole minutes. | No cost rate is given, the phase was not measured or is a component summary, no result was accepted, or no active minutes are recorded |
+| Change in cost per outcome | Follow-up minus baseline | Either cost is Unknown or a lower bound |
+| Time saved per accepted result | Baseline minus follow-up of the median active time per accepted result, the change the verdict reads. Shown as "less" or "more", with the verdict beside it. | Either median is Unknown |
+| Time saved stated by events | Sum of `timeSavedMs` per app, with "n of m events" that state it. A claim of the source app without a baseline, so it is not added to the measured figures. | No event of the app states a value |
+
+- **Two bases.** Cost spreads the effort on every attempt over the accepted results. Time saved
+  compares medians of accepted results. The two can move apart, and one is not the other
+  multiplied by the rate.
+- **Lower bound.** While some attempts have no complete time record, the cost reads "at least".
+- **The cost rate.** The reader enters it on the page (`?costPerHour=`, 0 to 10,000, at most two
+  decimals). None is suggested, stored or taken from the financial illustration. A rate that
+  cannot be read is ignored and reported. It should be a blended planning rate, never one
+  person's pay, because it is part of the page's address.
+- **Active time only.** Licence fees and other costs are not recorded, so the full cost of an
+  outcome is Unknown.
+- **As-of date.** Each phase states its own window on the account page. The as-of date does not
+  change these figures.
+
 ### Correction of earlier figures
 
 Before 6 October 2026 the dashboard added the three component medians and reported the sum

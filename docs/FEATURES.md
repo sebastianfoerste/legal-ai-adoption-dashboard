@@ -21,6 +21,7 @@ Pages:
 7. **Manager Decisions** (`/manager`): why each account receives attention, specialist assignments against capacity and complexity, overdue commitments, escalations, coaching actions and expansion readiness across accounts.
 8. **Adoption Cockpit review summary** (`/`): synthetic product-surface coverage, review gates, deck package readiness and blocked external action status.
 9. **Adoption Insights** (`/insights`): constrained adoption analytics, review-gated capability recommendations, the customer review reports and a filterable leadership report package.
+10. **Value Metrics** (`/value`): cost per outcome at a cost rate you enter, time saved per accepted result, and the time saved that workflow events state.
 
 The two scenarios are Stadtwerke Musterstadt (`/accounts/acct-005`, scenario A) and Brightmoor & Associates (`/accounts/acct-004`, scenario B). [docs/DEMO_GUIDE.md](DEMO_GUIDE.md) walks through both in ten minutes.
 
@@ -167,6 +168,37 @@ Implementation:
 1. `lib/engagement/value.ts`
 2. `components/engagement/ValuePanel.tsx` and `components/engagement/SpreadNote.tsx`
 3. `data/value-measurements.json`
+
+## Value metrics
+
+`/value` lists, for every account with a value measurement, the cost of active time per
+accepted result and the change in the median active time per accepted result, before and after.
+You enter the cost rate; none is suggested or stored, and without one every cost reads Unknown
+with the reason. A cost behind an incomplete time record reads "at least". Time saved stands
+beside the verdict, so a faster result of lower quality does not read as a gain. Accounts
+without a measurement are named. The time saved that workflow events state is listed apart, per
+app, with the number of events that state it. The
+[measurement dictionary](MEASUREMENT_DICTIONARY.md) (section 3) has the definitions.
+
+Implementation:
+
+1. `lib/engagement/value-metrics.ts` and `recordedTimeSaved` in `lib/workflow-governance.ts`
+2. `components/engagement/ValueMetricsTables.tsx`
+3. `app/value/page.tsx`
+
+## Usage-log import
+
+`pnpm telemetry:import <export.csv> <events.json>` maps a usage-log CSV to
+`legal-workflow.event.v1` events, offline. A value that was not recorded stays unknown, a row
+with a direct identifier or an unreadable value is rejected with its line number, and every row
+must state that it is synthetic. The column mapping is in
+[TELEMETRY_IMPORT.md](TELEMETRY_IMPORT.md).
+
+Implementation:
+
+1. `scripts/usage-log-adapter.mjs` and `scripts/import-usage-log.mjs`
+2. `scripts/import-usage-log.test.ts`
+3. `examples/usage-log.csv` and `examples/usage-log-events.json`
 
 ## Manager decisions
 

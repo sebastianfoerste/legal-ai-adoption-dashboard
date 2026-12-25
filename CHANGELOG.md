@@ -8,6 +8,14 @@ From the October 2026 competitive research ([plan](docs/research/adaptation-plan
 
 ### Added
 
+- `/value`: cost per outcome (active time per accepted result at a cost rate the reader enters)
+  and time saved per accepted result, from the existing value measurements, and the time saved
+  that workflow events state, per app. No cost rate is suggested or stored. Without one, and
+  wherever an input is missing, the figure reads Unknown with the reason.
+- `pnpm telemetry:import`: an offline import of a usage-log CSV into `legal-workflow.event.v1`
+  ([docs/TELEMETRY_IMPORT.md](docs/TELEMETRY_IMPORT.md)), with a synthetic example. Unrecorded
+  values stay unknown, rows with direct identifiers are rejected, and every row must state that
+  it is synthetic. `pnpm telemetry:validate` takes an optional file; its checks are unchanged.
 - `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` and [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md), which
   states what sign-in depends on and how to run the dashboard yourself. Sign-in is unchanged.
 - The health score states its formula version (`legal-ai-adoption.health-score.v2`) on `/`, the
@@ -75,6 +83,11 @@ From the October 2026 competitive research ([plan](docs/research/adaptation-plan
 
 ### Fixed
 
+- `SECURITY.md`, `PRIVACY.md`, `CASE_STUDY.md`, the overview and the API guide still said that the
+  app has no database, stores nothing or makes no network request. They now describe the viewer,
+  the stored tracker records and the identity header as the code handles them. The self-hosting
+  guide said that every deployed copy without a gate stays signed out; that holds only with
+  `CURSOR_APP_ID` or `VERCEL` set.
 - Figures without recorded data read Unknown where they read 0 or a guess: the completion,
   reopening and reviewer-coverage rates and the average times on `/insights`, the time saved,
   the seat use of an account without seats, the active users of a release without a recorded

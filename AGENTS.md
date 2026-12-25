@@ -27,7 +27,8 @@ or personal data.
 - `lib/data.ts` / `lib/aggregate.ts` — typed data access and per-account aggregation.
 - `lib/engagement/` — the manager layer, one small module per concern: `schema.ts` (strict
   Zod, every record `synthetic: true`), `interventions.ts`, `adoption-trend.ts`, `value.ts`,
-  `capacity.ts`, `manager.ts`, `expansion.ts`, `renewal.ts`, `customer-review.ts`. All views
+  `value-metrics.ts` (cost per outcome and time saved; the cost rate comes from the reader and
+  is never stored or defaulted), `capacity.ts`, `manager.ts`, `expansion.ts`, `renewal.ts`, `customer-review.ts`. All views
   share the as-of date in `as-of.ts`. Rules for this layer: a missing count is `null` and
   renders as "Unknown", never 0; a completed intervention is not a success until evaluated;
   expansion never follows from the health score or from unknown evidence; specialists are
@@ -46,7 +47,8 @@ or personal data.
   or anything from the private store, into this repository.
 - `app/` — Server-Component routes: `/`, `/accounts/[id]`, `/accounts/[id]/review`,
   `/blockers`, `/feedback`, `/research` (and the Markdown route `/research/backlog`),
-  `/interventions`, `/manager`, `/insights`, `/benchmarks`, the Markdown route
+  `/interventions`, `/manager`, `/insights`, `/value`, `/benchmarks`, `/tracker` (edits saved per
+  viewer; `docs/SELF_HOSTING.md` says who the viewer is), the Markdown route
   `/insights/report` (`?account=<id>` for a customer review), and the CSV routes
   `/accounts.csv` (the portfolio export; takes the `/` filters) and `/accounts/[id]/usage.csv`.
 - `components/` — presentational Server Components; `components/engagement/` holds the
@@ -57,6 +59,10 @@ or personal data.
   `NavLinks` and `app/error.tsx` are the only client components; `lib/client-boundary.test.ts`
   fails if a client component imports the data layer (`ExportButton` is a Server Component
   linking to `/accounts.csv`).
+
+- `scripts/usage-log-adapter.mjs`: the offline import of a usage-log CSV into
+  `legal-workflow.event.v1` (`pnpm telemetry:import`, `docs/TELEMETRY_IMPORT.md`). It never
+  marks a row synthetic that does not say so.
 
 ## Conventions
 - TypeScript strict. Any `any` needs an inline justification.

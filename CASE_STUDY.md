@@ -134,7 +134,9 @@ The rendered pages were inspected at 1280 and 375 pixels.
 - The decision rule is fixed and simple. It orders evidence for a human decision and has
   not been compared with real expansion or renewal outcomes.
 - No specialist team has used the manager view and no customer has seen a report.
-- There is no persistence, authentication or multi-tenancy. The as-of date is a demo
+- Tracker edits are saved per viewer, but the app has no sign-in of its own: it relies on an
+  identity header that a gate in front of it must add ([self-hosting](docs/SELF_HOSTING.md)).
+  There are no shared team records and no role-based access. The as-of date is a demo
   default (31 July 2026) that `?asOf=YYYY-MM-DD` or `ADOPTION_AS_OF` overrides
   (`lib/engagement/as-of.ts`); nothing advances it on its own.
 
