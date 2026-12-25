@@ -42,6 +42,9 @@ recovered) and `acct-004` (scenario B, high activity where expansion is inapprop
 active users than its group in `accounts.json`, and the groups of an account hold all of its
 seats. `lib/attribution.test.ts` checks both.
 
+Events for the telemetry contract can also be made from a usage-log CSV, synthetic only: see
+[docs/TELEMETRY_IMPORT.md](../docs/TELEMETRY_IMPORT.md).
+
 The data exists to make the dashboard's logic — the adoption health score, blocker
 triage, and product-feedback routing — visible on a realistic-looking but fabricated
 account portfolio.

@@ -15,6 +15,7 @@
     "test:a11y": "playwright test",
     "verify:quick": "tsc --noEmit && vitest run",
     "telemetry:validate": "node scripts/validate-telemetry.mjs",
+    "telemetry:import": "node scripts/import-usage-log.mjs",
     "contract:test": "vitest run packages/legal-workflow-contract/src/index.test.ts",
     "boundary:check": "node scripts/check-private-boundary.mjs",
     "evidence:backlog": "UPDATE_EVIDENCE_BACKLOG=1 vitest run lib/evidence/backlog.test.ts"

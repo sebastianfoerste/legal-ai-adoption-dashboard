@@ -18,6 +18,8 @@ const ROUTES = [
   "/interventions",
   "/manager",
   "/insights",
+  "/value",
+  "/value?costPerHour=60",
   "/benchmarks",
   "/accounts/no-such-account",
 ];

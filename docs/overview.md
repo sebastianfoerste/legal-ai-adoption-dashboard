@@ -102,7 +102,7 @@ The versioned contract is maintained in `packages/legal-workflow-contract`. Dash
 - The engagement thresholds are uncalibrated judgment calls: ten for a small cohort or sample, 50% of eligible users over three periods for sustained use, 10% for a time improvement. Medians are compared without a significance test; the spread behind them is shown and does not enter the verdict. A practice-group comparison needs 50% of the seats attributed, which is uncalibrated as well.
 - A before-and-after comparison cannot establish that an intervention caused a change. The reports say so; they cannot repair it.
 - Capacity hours and complexity points are planning assumptions. The engagement views share one as-of date: the demo default is 31 July 2026, overridable per request with `?asOf=YYYY-MM-DD` or for the whole app with `ADOPTION_AS_OF` (`lib/engagement/as-of.ts`).
-- Data is static JSON. There is no persistence, auth, or multi-tenancy. This is an MVP that demonstrates the workflow, not a product. See [CASE_STUDY.md](../CASE_STUDY.md) for the full list of limits.
+- Sample data is static JSON. Accounts, blockers and feedback are copied to a database for each viewer, where tracker edits are saved. The app has no sign-in of its own and relies on a gate in front of it ([self-hosting](SELF_HOSTING.md)). There are no shared team records and no role-based access. This is an MVP that demonstrates the workflow, not a product. See [CASE_STUDY.md](../CASE_STUDY.md) for the full list of limits.
 
 ## Stack
 

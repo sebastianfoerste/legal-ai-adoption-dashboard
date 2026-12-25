@@ -21,6 +21,7 @@ import { assessExpansion } from "./engagement/expansion";
 import { renewalAid } from "./engagement/renewal";
 import type { AdoptionSeries, PhaseMeasurement, TaskObservation, ValueMeasurement } from "./engagement/schema";
 import { assessValue, median, percentile, spreadOf, spreadText, summarizePhase, taskActiveMinutes } from "./engagement/value";
+import { costPerOutcome, formatCostChange, formatEur, formatMinutesSaved, readCostPerHour, valueMetrics } from "./engagement/value-metrics";
 import { summarizeTaskResults } from "./evidence/loop";
 import { portfolioCsv } from "./exports/portfolio";
 import { alignToLatest, csvCell, practiceGroupUsageCsv, usageWindowWeeks } from "./exports/practice-group-usage";
@@ -29,7 +30,7 @@ import { explainHealth, scoreChange } from "./health-explain";
 import type { WorkflowUsage } from "./schema";
 import { accountSeatUse, formatIdle, utilisation } from "./seat-use";
 import { newAccount, readCount, readStoredAccount } from "./tracker/edit";
-import { workflowGovernanceSnapshot, type WorkflowEvent } from "./workflow-governance";
+import { recordedTimeSaved, workflowGovernanceSnapshot, type WorkflowEvent } from "./workflow-governance";
 
 /**
  * "Unknown is not zero" (docs/MEASUREMENT_DICTIONARY.md, section 1), checked for every
@@ -541,6 +542,54 @@ const GUARDED: Guard[] = [
       };
     },
     zero: (f) => ({ change: [f(measurement([attempt("t1", 5)])).observedChangeMinutes, 0] }),
+  }),
+
+  guard(readCostPerHour, {
+    unknown: (f) => ({ notGiven: f(undefined).eurPerHour, empty: f("").eurPerHour, unreadable: f("about 5").eurPerHour }),
+    zero: (f) => ({ rate: [f("0").eurPerHour, 0] }),
+  }),
+  guard(costPerOutcome, {
+    unknown: (f) => {
+      const timed = summarizePhase(phase([attempt("t1", 5)]));
+      const nulls = f(summarizePhase(phase([attempt("t1", null)])), 60);
+      const failed = f(summarizePhase(phase([attempt("t1", 5, "abandoned")])), 60);
+      return {
+        noPhase: f(null, 60).eur, noAttempts: f(summarizePhase(phase([])), 60).eur, noRate: f(timed, null).eur,
+        noMinutes: nulls.minutes, noMinutesCost: nulls.eur, nothingAccepted: failed.minutes, nothingAcceptedCost: failed.eur,
+      };
+    },
+    zero: (f) => {
+      const none = f(summarizePhase(phase([attempt("t1", 0)])), 60);
+      return { minutes: [none.minutes, 0], cost: [none.eur, 0], freeHour: [f(summarizePhase(phase([attempt("t1", 5)])), 0).eur, 0] };
+    },
+  }),
+  guard(valueMetrics, {
+    unknown: (f) => {
+      const x = [{ id: "acct-x", name: "Account X" }];
+      const [empty] = f(x, [measurement([])], 60).rows;
+      const [noRate] = f(x, [measurement([attempt("t1", 5)])], null).rows;
+      return { saved: empty.minutesSavedPerResult, change: empty.cost.changeEur, changeWithoutRate: noRate.cost.changeEur };
+    },
+    zero: (f) => {
+      const [same] = f([{ id: "acct-x", name: "Account X" }], [measurement([attempt("t1", 5)])], 60).rows;
+      return { saved: [same.minutesSavedPerResult, 0], change: [same.cost.changeEur, 0] };
+    },
+  }),
+  guard(formatMinutesSaved, {
+    unknown: (f) => ({ saved: f(null) }),
+    zero: (f) => ({ saved: [f(0), "no change"] }),
+  }),
+  guard(formatEur, {
+    unknown: (f) => ({ cost: f(null), lowerBound: f(null, true) }),
+    zero: (f) => ({ cost: [f(0), "EUR 0.00"] }),
+  }),
+  guard(formatCostChange, {
+    unknown: (f) => ({ change: f(null) }),
+    zero: (f) => ({ change: [f(0), "no change"] }),
+  }),
+  guard(recordedTimeSaved, {
+    unknown: (f) => ({ notRecorded: f([event({})])[0].minutes }),
+    zero: (f) => ({ saved: [f([event({ timeSavedMs: 0 })])[0].minutes, 0], recorded: [f([event({})])[0].recorded, 0] }),
   }),
 
   // decisions: missing evidence is unknown, never met and never adverse

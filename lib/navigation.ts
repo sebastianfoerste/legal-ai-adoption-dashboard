@@ -30,6 +30,7 @@ export const navGroups: NavGroup[] = [
     items: [
       { href: "/blockers", label: "Adoption Blockers" },
       { href: "/insights", label: "Adoption Insights" },
+      { href: "/value", label: "Value Metrics" },
       { href: "/benchmarks", label: "Benchmarks" },
     ],
   },

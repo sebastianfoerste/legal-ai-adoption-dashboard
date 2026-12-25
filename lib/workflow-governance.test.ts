@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseWorkflowEvents, workflowGovernanceSnapshot } from "./workflow-governance";
+import { parseWorkflowEvents, recordedTimeSaved, workflowGovernanceSnapshot } from "./workflow-governance";
 
 describe("workflow telemetry and governance", () => {
   it("calculates reproducible collaboration metrics", () => {
@@ -11,6 +11,16 @@ describe("workflow telemetry and governance", () => {
     expect(snapshot.workflowAnalytics.byPracticeGroup["Financial Regulation"]).toBe(1);
     expect(snapshot.syntheticOnly).toBe(true);
     expect(snapshot.externalMutationAllowed).toBe(false);
+  });
+  it("states the recorded time saved per app with its coverage, and Unknown where no event has a value", () => {
+    const rows = recordedTimeSaved();
+    expect(rows.find((row) => row.appId === "micar-authorization")).toEqual({
+      appId: "micar-authorization", events: 3, recorded: 1, minutes: 30,
+    });
+    const others = rows.filter((row) => row.appId !== "micar-authorization");
+    expect(others.length).toBeGreaterThan(0);
+    expect(others.every((row) => row.recorded === 0 && row.minutes === null)).toBe(true);
+    expect(rows.reduce((sum, row) => sum + row.events, 0)).toBe(12);
   });
   it("flags overbroad and overlong shares", () => {
     const alerts = workflowGovernanceSnapshot().permissionGovernance.alerts;

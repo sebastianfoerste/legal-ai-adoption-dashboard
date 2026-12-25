@@ -10,7 +10,9 @@ what the code does today.
 - The app has no sign-in of its own: no login page, password, session cookie or middleware.
   It reads a signed identity header that a gate in front of the app must add.
 - Nothing in this repository creates that header. The code expects Cursor's app identity
-  service. Without it, or a compatible gate, a deployed copy stays signed out.
+  service. Without it, or a compatible gate, nobody can sign in: a copy with `CURSOR_APP_ID`
+  or `VERCEL` set stays signed out, and any other copy, on a server too, runs as the
+  simulated viewer.
 - **Do not expose a copy that runs as the simulated viewer.** Every visitor would be the same
   signed-in viewer and could read and change the same records.
 

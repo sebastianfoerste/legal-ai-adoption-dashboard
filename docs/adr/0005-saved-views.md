@@ -21,3 +21,7 @@
   - The filter keys have no owner, specialist or sort parameter, and `lib/views.ts` refuses a view that uses one: a view filters, it never ranks people.
   - `lib/views.ts` also refuses a health-band view presented as an expansion or renewal list.
   - `/blockers` is now rendered per request instead of prerendered.
+- **Changed since (2026-12-16).** The context above was true when this was decided. The app now
+  saves tracker edits per viewer in a database and reads the viewer from an identity header
+  ([self-hosting](../SELF_HOSTING.md)). Saved views are unchanged: they are committed links, and
+  none is stored per person.

@@ -19,6 +19,7 @@ Every guide in `docs/` and the main project files. The [README](../README.md) co
 - [docs/SELF_HOSTING.md](SELF_HOSTING.md): what sign-in depends on, and how to run and view the dashboard yourself
 - [docs/API.md](API.md): the report route and the TypeScript report contracts
 - [docs/COLLABORATION_PROGRAMME.md](COLLABORATION_PROGRAMME.md): the review-workspace programme and its synthetic telemetry contract
+- [docs/TELEMETRY_IMPORT.md](TELEMETRY_IMPORT.md): the offline import of a usage-log CSV into the event contract, with the column mapping
 - [docs/CONSOLIDATION.md](CONSOLIDATION.md): the boundaries between the dashboard, the workshop kit and the shared event contract
 
 ## Evidence loop and product feedback
